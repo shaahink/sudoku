@@ -107,6 +107,14 @@ impl Script {
         script.send(Action::NewGame(Box::new(fixture_game(modes))))
     }
 
+    /// Starts any puzzle that has one solution, with its solution worked out.
+    pub fn new_game_on(givens: &str, modes: Modes) -> Self {
+        let givens: Grid = givens.parse().unwrap();
+        let Solutions::One(solution) = solve(&givens) else { panic!("{givens} is not a puzzle") };
+        let game = NewGame { givens, solution, ..fixture_game(modes) };
+        Self { state: State::blank(), now_ms: 1000 }.send(Action::NewGame(Box::new(game)))
+    }
+
     /// A game with something for every command to act on, brought to a phase.
     /// Mistakes and hints are on, and a second has been played.
     pub fn in_phase(phase: Phase) -> Self {
@@ -154,6 +162,16 @@ impl Script {
 
     pub fn undo(self) -> Self {
         self.send(Action::Undo)
+    }
+
+    pub fn hint(self) -> Self {
+        self.send(Action::RequestHint)
+    }
+
+    /// Not a rule: gives back the hints used, so a test can ask for more than three.
+    pub fn with_all_hints_left(mut self) -> Self {
+        self.state.hints_used = 0;
+        self
     }
 
     /// Selects each cell in turn and enters its correct answer.
