@@ -415,6 +415,8 @@ Rules marked † are strawmen she has not been asked about (D39).
 - **Undo** takes back one `Enter` or `Erase`, restoring answers and notes exactly,
   including cleaned-up notes. A counted mistake stays counted.
 - **Restart** keeps the puzzle, clears her work, resets the clock and the counts.
+  The shell sends a restart as `NewGame` with the same puzzle, so a changed mode
+  applies.
 - **Win.** Every cell matches the solution.
 
 ### The clock
@@ -446,7 +448,8 @@ Rules marked † are strawmen she has not been asked about (D39).
 
 The shell keeps, per level, the ids of bank puzzles she has played, and picks one
 she has not. When a level runs out it says so plainly and the owner ships more; it
-never repeats silently.
+never repeats silently. A bank file that cannot be loaded is a different message
+from a level that has run out.
 
 ### Tests are command scripts
 
@@ -475,6 +478,12 @@ Restart, new game, theme and the two modes live behind the one menu button. Rest
 asks once before clearing her work. A mode change takes effect at the next new game
 or restart. Turned sideways, the app shows the same portrait layout centred; it
 does not reflow, and nothing depends on the manifest's orientation field.
+
+The end screens sit below the grid in place of the keys, so nothing covers it.
+An open page stops the clock with `Suspend`; closing it sends `Wake`. Every
+on-screen word of the screens is in `src/screens/words.ts`, so she can read them
+in one place. `dev/gallery.html` shows every screen from fixed data and is not in
+the build.
 
 **First paint.** `index.html` carries the background colour and an empty grid
 skeleton inline, so the screen is never blank while the engine loads. Time from
@@ -721,6 +730,11 @@ one note per idea, not in code comments. Comments say why, never what.
 - Every storage call is wrapped: a refused write is shown on the panel, not lost
   in silence.
 - Her records can be copied out as text from the menu.
+- Records that are damaged are copied to `sudoku.corrupt.records`, and whatever
+  can be read is kept. Records and settings from a newer version are left
+  untouched, like the game.
+- A key whose read was refused is not written over. She can play on, and the
+  panel says the game is not being saved.
 - The app asks the browser to keep its storage. WebKit's stated policy favours
   Home Screen web apps; the panel shows what her phone actually answered.
 
