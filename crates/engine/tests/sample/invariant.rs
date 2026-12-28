@@ -1,33 +1,10 @@
 //! The invariant: on real puzzles, no step ever removes a cell's true digit or
-//! places a wrong one. It is checked against the brute-force solution, so it
-//! does not depend on the techniques being right (design.md §7, ladder step 2).
+//! places a wrong one (design.md §7, ladder step 2), and every step on a path
+//! is what the design's table says it is.
 
-use engine::{Grid, Solutions, Step, solve, walk};
+use engine::{Board, Solutions, solve, walk};
 
-/// 400 puzzles from the public bank: 100 each at ratings 3.0 and 3.4, and 50
-/// each at 3.2, 3.6, 3.8 and 4.2. One per line: id, givens, published rating.
-const SAMPLE: &str = include_str!("data/bank-sample.txt");
-
-fn puzzles() -> impl Iterator<Item = (&'static str, Grid)> {
-    SAMPLE.lines().filter_map(|line| {
-        let mut parts = line.split_whitespace();
-        let id = parts.next()?;
-        let grid = parts.next()?.parse().ok()?;
-        Some((id, grid))
-    })
-}
-
-/// What the step gets wrong, in words, or nothing when it is sound.
-fn fault(step: &Step, solution: &Grid) -> Option<String> {
-    let lost =
-        step.removes.iter().find(|removal| solution.get(removal.cell) == Some(removal.digit));
-    if let Some(removal) = lost {
-        return Some(format!("{:?} removes the true digit at {:?}", step.technique, removal.cell));
-    }
-    let placement = step.places?;
-    (solution.get(placement.cell) != Some(placement.digit))
-        .then(|| format!("{:?} places a wrong digit at {:?}", step.technique, placement.cell))
-}
+use crate::support::{entitled, fault, pattern_holds, puzzles, solution_of};
 
 #[test]
 fn the_sample_is_whole() {
@@ -36,18 +13,19 @@ fn the_sample_is_whole() {
 
 #[test]
 fn every_sample_puzzle_has_exactly_one_solution() {
-    for (id, grid) in puzzles() {
-        assert!(matches!(solve(&grid), Solutions::One(_)), "{id} does not have one solution");
+    for puzzle in puzzles() {
+        let id = puzzle.id;
+        assert!(matches!(solve(&puzzle.grid), Solutions::One(_)), "{id} has no single solution");
     }
 }
 
 #[test]
 fn no_step_removes_a_true_digit_or_places_a_wrong_one() {
-    for (id, grid) in puzzles() {
-        let Solutions::One(solution) = solve(&grid) else { panic!("{id} has no single solution") };
-        for (index, step) in walk(&grid).steps.iter().enumerate() {
+    for puzzle in puzzles() {
+        let solution = solution_of(&puzzle);
+        for (index, step) in walk(&puzzle.grid).steps.iter().enumerate() {
             if let Some(problem) = fault(step, &solution) {
-                panic!("{id}, step {index}: {problem}");
+                panic!("{}, step {index}: {problem}", puzzle.id);
             }
         }
     }
@@ -55,10 +33,40 @@ fn no_step_removes_a_true_digit_or_places_a_wrong_one() {
 
 #[test]
 fn a_solved_path_ends_on_the_solution() {
-    for (id, grid) in puzzles() {
-        let path = walk(&grid);
+    let mut solved = 0;
+    for puzzle in puzzles() {
+        let path = walk(&puzzle.grid);
         if path.board.is_solved() {
-            assert_eq!(solve(&grid), Solutions::One(*path.board.grid()), "{id}");
+            solved += 1;
+            assert_eq!(*path.board.grid(), solution_of(&puzzle), "{}", puzzle.id);
+        }
+    }
+    assert!(solved > 0, "no path finished, so nothing was checked");
+}
+
+#[test]
+fn grading_twice_gives_the_same_path() {
+    for puzzle in puzzles() {
+        let (first, second) = (walk(&puzzle.grid), walk(&puzzle.grid));
+        assert_eq!(first.steps, second.steps, "{}", puzzle.id);
+    }
+}
+
+#[test]
+fn every_step_has_its_pattern_and_removes_all_it_may_and_never_nothing() {
+    for puzzle in puzzles() {
+        let mut board = Board::new(&puzzle.grid);
+        for (index, step) in walk(&puzzle.grid).steps.iter().enumerate() {
+            let at = format!("{}, step {index}: {step:?}", puzzle.id);
+            assert!(pattern_holds(&board, step), "no such pattern. {at}");
+            assert!(step.places.is_some() == step.removes.is_empty(), "wrong effect. {at}");
+            let removed: Vec<_> = step.removes.iter().map(|r| (r.cell, r.digit)).collect();
+            assert_eq!(removed, entitled(&board, step), "{at}");
+            for part in &step.pattern {
+                assert_eq!(part.candidates, board.candidates(part.cell), "{at}");
+            }
+            assert!(step.depends_on.iter().all(|&cause| cause < index), "{at}");
+            board.apply(step, index);
         }
     }
 }
