@@ -106,11 +106,15 @@ export function bestTime(bestMs: number | null): string {
   return bestMs === null ? WORDS.noTime : formatClock(bestMs);
 }
 
-/** What "Copy records as text" puts on the clipboard. */
+/** What "Copy records as text" puts on the clipboard. A level this version does not know keeps its stored id. */
 export function recordsText(records: Records): string {
-  const lines = LEVELS.map((level) => {
-    const { finished, bestMs } = records.levels[level];
-    return `${LEVEL_NAMES[level]}: finished ${finished}, best time ${bestTime(bestMs).toLowerCase()}`;
-  });
-  return ["Sudoku records", ...lines].join("\n");
+  const levels = Object.entries(records.levels).map(([level, record]) =>
+    [
+      levelName(level),
+      `Puzzles started: ${record.played.length}`,
+      `Games finished: ${record.finished}`,
+      `Best time: ${bestTime(record.bestMs).toLowerCase()}`,
+    ].join("\n"),
+  );
+  return `${["Sudoku records", ...levels].join("\n\n")}\n`;
 }

@@ -23,14 +23,33 @@ describe("the text for numbers", () => {
 });
 
 describe("recordsText", () => {
-  it("is one line for each level", () => {
+  it("writes each level's numbers in plain words", () => {
     expect(recordsText(SAMPLE_RECORDS)).toBe(
-      "Sudoku records\nMaster: finished 12, best time 14:05\nExtreme: finished 0, best time none yet",
+      [
+        "Sudoku records",
+        "",
+        "Master",
+        `Puzzles started: ${SAMPLE_RECORDS.levels.master.played.length}`,
+        "Games finished: 12",
+        "Best time: 14:05",
+        "",
+        "Extreme",
+        `Puzzles started: ${SAMPLE_RECORDS.levels.extreme.played.length}`,
+        "Games finished: 0",
+        "Best time: none yet",
+        "",
+      ].join("\n"),
     );
   });
 
   it("works before she has finished anything", () => {
-    expect(recordsText(EMPTY_RECORDS)).toContain("Master: finished 0, best time none yet");
+    expect(recordsText(EMPTY_RECORDS)).toContain("Master\nPuzzles started: 0\nGames finished: 0\nBest time: none yet");
+  });
+
+  it("keeps a level this version does not know, under its stored id", () => {
+    const later = { played: ["z"], finished: 1, bestMs: 3_725_000 };
+    const records = { ...EMPTY_RECORDS, levels: { ...EMPTY_RECORDS.levels, level9: later } };
+    expect(recordsText(records)).toContain("level9\nPuzzles started: 1\nGames finished: 1\nBest time: 1:02:05");
   });
 });
 

@@ -3,7 +3,6 @@ import type { Phase } from "../generated/Phase";
 import type { State } from "../generated/State";
 import { EMPTY_LEVEL_RECORD, EMPTY_RECORDS } from "../model";
 import { recordsAfter, recordStarted, recordWon } from "./record-events";
-import { recordsText } from "./records-text";
 
 function game(phase: Phase, elapsedMs = 0): State {
   return { phase, elapsedMs, level: "master", puzzleId: "a" } as State;
@@ -48,37 +47,5 @@ describe("recordsAfter", () => {
     const won = recordsAfter(EMPTY_RECORDS, game("playing", 900), game("won", 1000));
     expect(won.levels.master).toEqual({ played: ["a"], finished: 1, bestMs: 1000 });
     expect(recordsAfter(won, game("won", 1000), game("won", 1000))).toBe(won);
-  });
-});
-
-describe("recordsText", () => {
-  it("writes each level's numbers in plain words", () => {
-    let records = recordStarted(EMPTY_RECORDS, "master", "a");
-    records = recordStarted(records, "master", "b");
-    records = recordWon(records, "master", 3_725_000);
-    records = recordStarted(records, "level9", "z");
-    const text = recordsText(records);
-    expect(text).toBe(
-      [
-        "Sudoku records",
-        "",
-        "Master",
-        "Puzzles started: 2",
-        "Games finished: 1",
-        "Best time: 1:02:05",
-        "",
-        "Extreme",
-        "Puzzles started: 0",
-        "Games finished: 0",
-        "Best time: none yet",
-        "",
-        "level9",
-        "Puzzles started: 1",
-        "Games finished: 0",
-        "Best time: none yet",
-        "",
-      ].join("\n"),
-    );
-    expect(text).not.toMatch(/[{}[\]"]/);
   });
 });
