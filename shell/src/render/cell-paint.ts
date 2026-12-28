@@ -18,6 +18,9 @@ export interface CellPaint {
   readonly mark: "selected" | "peer" | "";
 }
 
+/** A cell with nothing in it and nothing marked. The whole grid while paused. */
+export const EMPTY_PAINT: CellPaint = { digit: 0, kind: "empty", notes: 0, mark: "" };
+
 /** The digit at a cell of an 81-character grid, or 0 when it is empty. */
 export function digitAt(grid: string, index: number): number {
   return grid.charCodeAt(index) - 48;
