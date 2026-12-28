@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./seeded";
 
 /**
  * One layout check in WebKit, the engine Safari uses. It is the desktop

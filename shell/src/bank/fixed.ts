@@ -1,5 +1,5 @@
 /**
- * SKELETON. One fixed puzzle, so there is a game to play before the bank and
+ * The fixture puzzle: one known grid for the gallery and for tests. It is
  * the picker exist. It is the first rating-3.0 puzzle of the public bank,
  * never a grid from the reference app (D7).
  */

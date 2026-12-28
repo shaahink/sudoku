@@ -8,6 +8,8 @@
  * finger-down or at lift (D23), and the magnifier guard on or off.
  */
 
+import { updateStatus } from "./update";
+
 export interface Switches {
   readonly commitOn: "down" | "up";
   readonly guard: boolean;
@@ -134,6 +136,7 @@ function report(input: ReportInput): string {
   const standalone = matchMedia("(display-mode: standalone)").matches ? "yes" : "no";
   return [
     `version      ${input.deps.version}`,
+    `updates      ${updateLine()}`,
     `touch→paint  ${paintLine(input.paints)}`,
     `apply        ${input.deps.lastApplyMs().toFixed(2)} ms`,
     `keys act at  ${input.switches.commitOn === "up" ? "lift" : "finger-down"}`,
@@ -145,6 +148,16 @@ function report(input: ReportInput): string {
     "",
     ...input.events,
   ].join("\n");
+}
+
+function updateLine(): string {
+  const { controlled, waiting, lastCheckAt, lastError } = updateStatus();
+  const checked = lastCheckAt === null ? "never" : new Date(lastCheckAt).toTimeString().slice(0, 8);
+  return `worker ${yesNo(controlled)}, waiting ${yesNo(waiting)}, checked ${checked}, ${lastError ?? "no error"}`;
+}
+
+function yesNo(value: boolean): string {
+  return value ? "yes" : "no";
 }
 
 function paintLine(paints: readonly number[]): string {

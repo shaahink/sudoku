@@ -1,25 +1,42 @@
 /**
- * Start-up order: paint the saved game, load the engine, wire touch
- * (design.md §3). The saved game is on screen before the engine is ready.
+ * Start-up order: paint the saved game, start the update logic, load the
+ * engine, settle the save, then wire the screens and touch (design.md §3).
+ * The saved game is on screen before the engine is ready.
  */
 
 import "./touch/touch-layer.css";
 import "./render/theme.css";
 import "./render/layout.css";
+import "./screens/screens.css";
 import "./panel.css";
 
-import { FIXED_PUZZLE } from "./bank/fixed";
+import { createGames } from "./app/games";
+import { createSession, type Session } from "./app/session";
 import { initCore, type Core } from "./core";
 import type { State } from "./generated/State";
 import { installGuards, installInput } from "./input/install";
+import { DEFAULT_SETTINGS, EMPTY_RECORDS, type Settings } from "./model";
 import { createPanel, installSecretTap, type Panel } from "./panel";
-import { readGame, writeGame } from "./persistence/game-key";
+import { createGameSlot, type GameSlot } from "./persistence/game-slot";
+import { createGuardedStorage, problemLine, type GuardedStorage } from "./persistence/guarded-storage";
+import { askToKeepStorage } from "./persistence/keep-storage";
+import type { KeptValue } from "./persistence/kept-value";
+import { openRecords } from "./persistence/records";
+import { openSettings } from "./persistence/settings";
 import { showRecovery } from "./recovery";
 import { formatClock, playedMs } from "./render/clock";
+import { applyTheme } from "./render/theme";
 import { createView, type View } from "./render/view";
+import { createScreens, type Screens } from "./screens/screens";
 import { createStore, type Store } from "./store";
 import { timeToPaint } from "./touch/touch-layer";
 import { startUpdates } from "./update";
+
+interface Ui {
+  readonly root: HTMLElement;
+  readonly view: View;
+  readonly panel: Panel;
+}
 
 function nothing(): void {}
 
@@ -29,11 +46,7 @@ async function start(): Promise<void> {
     return;
   }
   const view = createView(root);
-  let removeGuards = nothing;
-  const guard = (on: boolean): void => {
-    removeGuards();
-    removeGuards = on ? installGuards(view) : nothing;
-  };
+  const guard = guardSwitch(view);
   let core: Core | null = null;
   const panel = createPanel({
     version: APP_VERSION,
@@ -42,8 +55,9 @@ async function start(): Promise<void> {
       guard(switches.guard);
     },
   });
-  const saved = readGame(panel.log);
-  paintSaved(view, saved);
+  const ui: Ui = { root, view, panel };
+  const { storage, settings, slot, saved } = openSaved(ui);
+  // Before the engine, so a deploy whose engine is broken can still be replaced.
   startUpdates();
 
   try {
@@ -52,15 +66,55 @@ async function start(): Promise<void> {
     showRecovery(root, String(error));
     return;
   }
-  const store = openStore(core, saved, { root, panel });
-  store.subscribe(view.render);
-  wire(view, store, panel);
-  guard(panel.switches().guard);
-  if (store.state().phase === "none") {
-    store.dispatch(FIXED_PUZZLE);
+  const store = openStore(core, saved, slot, ui);
+  if (store === null) {
+    return;
   }
+  store.subscribe(view.render);
+  const session = openSession(store, storage, settings, ui);
+  wire(store, session, ui);
+  guard(panel.switches().guard);
   // After every load, so time spent with the app closed is never counted.
   store.dispatch({ type: "wake" });
+}
+
+/** The magnifier guard, switched from the panel. */
+function guardSwitch(view: View): (on: boolean) => void {
+  let remove = nothing;
+  return (on) => {
+    remove();
+    remove = on ? installGuards(view) : nothing;
+  };
+}
+
+interface Saved {
+  readonly storage: GuardedStorage;
+  readonly settings: KeptValue<Settings>;
+  readonly slot: GameSlot;
+  readonly saved: string | null;
+}
+
+/** Her theme and her game, on screen from storage alone. */
+function openSaved({ view, panel }: Ui): Saved {
+  const storage = openStorage(panel);
+  const settings = openSettings(storage);
+  applyTheme(settings.current().theme);
+  const slot = createGameSlot(storage);
+  const saved = slot.read();
+  paintSaved(view, saved);
+  return { storage, settings, slot, saved };
+}
+
+function openStorage(panel: Panel): GuardedStorage {
+  void askToKeepStorage().then((answer) => {
+    panel.log(`keep storage: ${answer}`);
+  });
+  return createGuardedStorage(
+    () => localStorage,
+    (problem) => {
+      panel.log(problemLine(problem));
+    },
+  );
 }
 
 /** The saved game straight from storage, before the engine has checked it. */
@@ -75,19 +129,26 @@ function paintSaved(view: View, saved: string | null): void {
   }
 }
 
-function openStore(
-  core: Core,
-  saved: string | null,
-  ui: { root: HTMLElement; panel: Panel },
-): Store {
-  const loaded = core.load(saved);
+/** Null when there is nothing to play on: the reason is already on screen. */
+function openStore(core: Core, saved: string | null, slot: GameSlot, ui: Ui): Store | null {
+  let loaded;
+  try {
+    loaded = core.load(saved);
+  } catch (error) {
+    showRecovery(ui.root, String(error));
+    return null;
+  }
   if (loaded.problem !== null) {
     ui.panel.log(`saved game not used: ${loaded.problem}`);
+  }
+  if (slot.settle(loaded) === "needsUpdate") {
+    showNeedsUpdate(ui.view, loaded.snapshot.state);
+    return null;
   }
   return createStore(core, loaded.snapshot, {
     now: () => Date.now(),
     save: (json) => {
-      writeGame(json, ui.panel.log);
+      slot.write(json);
     },
     onFault: (error) => {
       showRecovery(ui.root, String(error));
@@ -95,7 +156,69 @@ function openStore(
   });
 }
 
-function wire(view: View, store: Store, panel: Panel): void {
+/**
+ * The save is from a newer version. No store exists, so nothing can be
+ * played or written over it; the one thing she can do is reload.
+ */
+function showNeedsUpdate(view: View, state: State): void {
+  view.render(state);
+  const screens = createScreens(view, {
+    request: (request) => {
+      if (request.type === "reload") {
+        location.reload();
+      }
+    },
+  });
+  screens.render({
+    state,
+    settings: DEFAULT_SETTINGS,
+    records: EMPTY_RECORDS,
+    overlay: { kind: "needsUpdate" },
+    version: APP_VERSION,
+  });
+}
+
+function openSession(
+  store: Store,
+  storage: GuardedStorage,
+  settings: KeptValue<Settings>,
+  ui: Ui,
+): Session {
+  const records = openRecords(storage);
+  const games = createGames({
+    dispatch: store.dispatch,
+    state: store.state,
+    settings: () => settings.current(),
+    records: () => records.current(),
+    log: ui.panel.log,
+  });
+  let screens: Screens | null = null;
+  const session = createSession({
+    store,
+    settings,
+    records,
+    games,
+    version: APP_VERSION,
+    render: (input) => {
+      screens?.render(input);
+    },
+    applyTheme: (choice) => {
+      applyTheme(choice);
+    },
+    copy: (text) => navigator.clipboard.writeText(text),
+    reload: () => {
+      location.reload();
+    },
+    unavailable: (level) => {
+      showRecovery(ui.root, `The ${level} puzzles could not be loaded.`);
+    },
+  });
+  screens = createScreens(ui.view, session);
+  session.show();
+  return session;
+}
+
+function wire(store: Store, session: Session, { view, panel }: Ui): void {
   installInput({
     view,
     state: store.state,
@@ -113,7 +236,11 @@ function wire(view: View, store: Store, panel: Panel): void {
   setInterval(showClock, 250);
   // iOS resumes a Home Screen app far more often than it launches one.
   document.addEventListener("visibilitychange", () => {
-    store.dispatch({ type: document.hidden ? "suspend" : "wake" });
+    if (document.hidden) {
+      store.dispatch({ type: "suspend" });
+    } else if (!session.pageOpen()) {
+      store.dispatch({ type: "wake" });
+    }
   });
   addEventListener("pagehide", () => {
     store.dispatch({ type: "suspend" });

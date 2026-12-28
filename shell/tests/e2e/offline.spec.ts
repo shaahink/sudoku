@@ -1,7 +1,7 @@
 import { readdirSync } from "node:fs";
 import { join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./seeded";
 import { workerInControl } from "./site";
 import { tapCell, tapDigit } from "./touch";
 

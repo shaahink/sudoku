@@ -1,7 +1,8 @@
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { expect, test, type Page } from "@playwright/test";
+import type { Page } from "@playwright/test";
+import { expect, test } from "./seeded";
 import { buildVersion, leaveAndReturn, serve, workerInControl, type Site } from "./site";
 import { tapCell, tapDigit } from "./touch";
 

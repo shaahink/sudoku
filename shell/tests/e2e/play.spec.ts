@@ -1,4 +1,5 @@
-import { expect, test, type Locator, type Page } from "@playwright/test";
+import type { Locator, Page } from "@playwright/test";
+import { expect, test } from "./seeded";
 import { digitCentre, Finger, tapCell, tapDigit, tapTool } from "./touch";
 
 function cell(page: Page, index: number): Locator {
