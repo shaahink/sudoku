@@ -1,6 +1,6 @@
 {
   "tests": {
-    "rust": 76,
+    "rust": 115,
     "shell": 27,
     "browser": 14
   },

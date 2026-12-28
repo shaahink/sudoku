@@ -267,11 +267,15 @@ variants when they are built, not before (D17).
 - **Board.** 81 cells, a candidate set for each empty cell, and for every removed
   candidate a record of which step removed it. A removed candidate stays removed:
   placing a digit clears it from the cell's peers and never recomputes anything.
-  Removal by a placed digit is plain bookkeeping, not a step.
+  Removal by a placed digit is plain bookkeeping, not a step. When a digit is
+  placed, the record of which step removed a candidate is dropped for that cell
+  and for that digit in its peers: the absence is now visible on the board.
 - **One technique, one function.** Given a board it returns the first `Step` it
   finds, or nothing. The search order is fixed and written down: houses as rows,
   then columns, then boxes; digits ascending; cells ascending. The same puzzle
   must always produce the same path, or the shipped bank cannot be re-verified.
+  Pointing searches boxes, then digits; claiming searches rows, then columns,
+  then digits. All pointing is tried before any claiming.
 - **Grader.** Apply the earliest technique in the ladder that finds a step, repeat
   until solved or stuck. The grade is whether it solved, the hardest technique
   used, and a count of each. No weighted score: every project surveyed that used
@@ -284,7 +288,8 @@ variants when they are built, not before (D17).
   two digits being absent from the house's other cells. `depends_on` lists the
   earlier steps that removed any of those. Absences caused by a digit already on
   the board are visible to her and are not dependencies.
-- **Hint (D14).** Run the grader from the live board and stop at the first step
+- **Hint (D14).** `engine::hint` takes the grid, not a board, because a board can
+  carry removals she was never shown. Run the grader from the live board and stop at the first step
   that places a digit. Walk `depends_on` backwards from it and keep only those
   steps, in order. The result is a short chain whose last step places and whose
   earlier steps only remove. Outcomes: a chain, "already solved", or "stuck" (no

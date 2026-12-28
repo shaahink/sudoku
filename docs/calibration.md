@@ -107,3 +107,21 @@ still leaves several times the 500 a level needs.
 
 The Master and Extreme split fits her two puzzles and nothing more. It is the first
 thing to retune when more of her starting grids arrive.
+
+## What the engine found (28 Dec 2026)
+
+The Rust engine was run over the same sample once its six techniques existed.
+
+- It agrees with `tools/grade.py` on which puzzles finish and on the hardest
+  step, for every puzzle in the 400-puzzle sample and for 3,600 more from the
+  public bank (300 at each of 12 ratings).
+- Skill-step counts differ on 14 of the 199 sample puzzles that finish.
+  `grade.py` tries pointing and claiming together, digit by digit; the engine
+  tries all pointing first, as the design says. With `grade.py` reordered to the
+  design's order, every per-technique count matched on all 4,000 puzzles. The
+  engine's count is the one the level table uses.
+- Supply, counted exactly over the 50,000 puzzles rated 3.0 and 3.4, before the
+  uniqueness and symmetry filters: Master 7,587, Extreme 21,237. The estimates
+  were 7,000 and 21,000.
+- Playing the finishable sample puzzles from start to finish by hints gives
+  10,729 hints: 10,331 are a single step and the longest chain is nine.
