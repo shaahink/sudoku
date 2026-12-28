@@ -32,6 +32,19 @@ test("the four bands stack inside the screen and the board is nine equal cells s
   expect(tools.height).toBeGreaterThanOrEqual(44);
   expect(digits.height).toBeGreaterThanOrEqual(64);
 
+  // The status band's two buttons are full touch targets, inside the band and beside the level.
+  const level = await box(".level");
+  const pause = await box(".pause");
+  const menu = await box(".menu");
+  for (const button of [pause, menu]) {
+    expect(button.width).toBeGreaterThanOrEqual(44);
+    expect(button.height).toBeGreaterThanOrEqual(44);
+    expect(button.y + button.height).toBeLessThanOrEqual(status.y + status.height + 0.5);
+  }
+  expect(level.x + level.width).toBeLessThanOrEqual(pause.x);
+  expect(pause.x + pause.width).toBeLessThanOrEqual(menu.x + 0.5);
+  expect(menu.x + menu.width).toBeLessThanOrEqual(viewport.width);
+
   // Each key fills its band, so the whole band is the key's touch area and its label sits mid-band.
   expect((await box(".tool >> nth=0")).height).toBeCloseTo(tools.height, 0);
   expect((await box(".key >> nth=0")).height).toBeCloseTo(digits.height, 0);

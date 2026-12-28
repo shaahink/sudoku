@@ -1,0 +1,114 @@
+/**
+ * Every word she sees on a screen, in one place, so she can read them all.
+ * Plain sentences: no exclamation marks, no praise, no emoji.
+ */
+
+import { LEVEL_NAMES, LEVELS, type LevelId, type Records, type ThemeChoice } from "../model";
+import { formatClock } from "../render/clock";
+
+export const MISTAKES_ALLOWED = 3;
+export const HINTS_PER_GAME = 3;
+
+export const WORDS = {
+  undo: "Undo",
+  erase: "Erase",
+  notes: "Notes",
+  hint: "Hint",
+  on: "On",
+  off: "Off",
+
+  menu: "Menu",
+  close: "Close",
+  cancel: "Cancel",
+
+  pause: "Pause",
+  paused: "Paused",
+  resume: "Resume",
+
+  won: "Solved",
+  lost: "Three mistakes",
+  lostDetail: "This game is over.",
+  time: "Time",
+  mistakes: "Mistakes",
+
+  newGame: "New game",
+  newGameEndsThis: "Choosing a level ends the game you are playing.",
+  restart: "Restart",
+  confirmRestart: "Restart this puzzle?",
+  confirmRestartDetail: "This clears your answers and notes and sets the clock back to zero.",
+
+  theme: "Theme",
+  hints: "Hints",
+  modesApplyLater: "Changes to mistakes and hints apply at the next new game or restart.",
+
+  records: "Records",
+  level: "Level",
+  finished: "Finished",
+  bestTime: "Best time",
+  noTime: "None yet",
+  copyRecords: "Copy records as text",
+  copied: "Records copied",
+  copyFailed: "The records could not be copied",
+
+  needsUpdate: "The app needs updating",
+  needsUpdateDetail:
+    "Your saved game was made by a newer version of this app. It is safe and has not been changed.",
+  needsUpdateAction: "Reload the app while you are online to get the newer version.",
+  reload: "Reload",
+} as const;
+
+export const THEME_NAMES: Readonly<Record<ThemeChoice, string>> = {
+  system: "Automatic",
+  dark: "Dark",
+  light: "Light",
+};
+
+/** The level's name, or the stored id if this version does not know it. */
+export function levelName(level: string): string {
+  return isLevel(level) ? LEVEL_NAMES[level] : level;
+}
+
+export function isLevel(level: string): level is LevelId {
+  return (LEVELS as readonly string[]).includes(level);
+}
+
+export function newGameAt(level: LevelId): string {
+  return `New ${LEVEL_NAMES[level]} game`;
+}
+
+export function mistakesCount(mistakes: number): string {
+  return `${mistakes}/${MISTAKES_ALLOWED}`;
+}
+
+export function hintsLeft(hintsUsed: number): string {
+  return `${Math.max(0, HINTS_PER_GAME - hintsUsed)} left`;
+}
+
+export function bestAt(level: LevelId): string {
+  return `Best ${LEVEL_NAMES[level]} time`;
+}
+
+export function noPuzzlesLeftTitle(level: LevelId): string {
+  return `No ${LEVEL_NAMES[level]} puzzles left`;
+}
+
+export function noPuzzlesLeftDetail(level: LevelId): string {
+  return `You have started every ${LEVEL_NAMES[level]} puzzle in this version of the app. More have to be added in an update.`;
+}
+
+export function version(name: string): string {
+  return `Version ${name}`;
+}
+
+export function bestTime(bestMs: number | null): string {
+  return bestMs === null ? WORDS.noTime : formatClock(bestMs);
+}
+
+/** What "Copy records as text" puts on the clipboard. */
+export function recordsText(records: Records): string {
+  const lines = LEVELS.map((level) => {
+    const { finished, bestMs } = records.levels[level];
+    return `${LEVEL_NAMES[level]}: finished ${finished}, best time ${bestTime(bestMs).toLowerCase()}`;
+  });
+  return ["Sudoku records", ...lines].join("\n");
+}

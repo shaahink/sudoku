@@ -16,54 +16,94 @@
     480px
   );
   /* How the spare height is shared. Tuned on her phone. */
-  --slack-above: 1;
-  --slack-below: 4;
+  --slack-above: 1fr;
+  --slack-below: 4fr;
 
   position: fixed;
   inset: 0;
   padding: var(--safe-top) var(--safe-right) var(--safe-bottom) var(--safe-left);
-  display: flex;
-  flex-direction: column;
-  align-items: center;
+  /*
+   * Fixed rows and no-minimum slack, so nothing drawn in a band can move
+   * another. A screen is placed over the bands it stands in for.
+   */
+  display: grid;
+  grid-template-columns: 100%;
+  grid-template-rows:
+    var(--status) minmax(0, var(--slack-above)) var(--side) var(--tools) var(--digits)
+    minmax(0, var(--slack-below));
+  justify-items: center;
   background: var(--bg);
   color: var(--ink);
   font-family: system-ui, sans-serif;
   font-variant-numeric: tabular-nums;
 }
 
+/* Every column but the level's has a set width, so no number moves another. */
 .status {
-  flex: none;
+  grid-area: 1 / 1;
   height: var(--status);
   width: var(--side);
   display: grid;
-  grid-template-columns: 1fr auto 1fr;
+  grid-template-columns: 1fr 96px 68px 44px 44px;
   align-items: center;
   font-size: 15px;
   color: var(--ink-soft);
 }
 
 .level {
-  min-height: var(--status);
+  height: var(--status);
   display: flex;
   align-items: center;
-  text-transform: capitalize;
+  padding-left: 4px;
+  color: var(--ink);
 }
 
+.mistakes,
 .clock {
-  justify-self: end;
+  text-align: right;
+  white-space: nowrap;
 }
 
-.slack-above {
-  flex: var(--slack-above) 1 0;
+.icon-button {
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--ink);
 }
 
-.slack-below {
-  flex: var(--slack-below) 1 0;
+.icon-button.pressed {
+  background: var(--pressed);
+}
+
+.icon {
+  width: 22px;
+  height: 22px;
+  fill: none;
+  stroke: currentcolor;
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+
+/* The clock is stopped, or there is no game: nothing to pause. */
+.app:not([data-phase="playing"]) .pause {
+  visibility: hidden;
+}
+
+/* The keys do nothing now. They keep their place, so the grid stays put. */
+.app[data-phase="paused"] :is(.tools, .digits),
+.app[data-phase="won"] :is(.tools, .digits),
+.app[data-phase="lost"] :is(.tools, .digits) {
+  visibility: hidden;
 }
 
 /* The board is its own container, so digits and notes scale with it. */
 .board {
-  flex: none;
+  grid-area: 3 / 1;
   position: relative;
   width: var(--side);
   height: var(--side);
@@ -145,20 +185,21 @@
  */
 .tools,
 .digits {
-  flex: none;
   width: var(--side);
   display: grid;
   grid-template-rows: 100%;
 }
 
 .tools {
+  grid-area: 4 / 1;
   height: var(--tools);
   grid-template-columns: repeat(4, 1fr);
-  font-size: 13px;
-  color: var(--ink-soft);
+  font-size: 15px;
+  color: var(--ink);
 }
 
 .digits {
+  grid-area: 5 / 1;
   height: var(--digits);
   grid-template-columns: repeat(9, 1fr);
   font-size: 30px;
@@ -172,7 +213,27 @@
   border-radius: 8px;
 }
 
-.tool.pressed,
+/* Two fixed lines, so a detail that changes or is missing moves no label. */
+.tool {
+  grid-template-rows: 20px 16px;
+  align-content: center;
+}
+
+.tool-detail {
+  font-size: 12px;
+  color: var(--ink-soft);
+}
+
+.tool[data-look="unavailable"],
+.tool[data-look="unavailable"] .tool-detail {
+  color: var(--unavailable);
+}
+
+.tool[data-look="absent"] {
+  visibility: hidden;
+}
+
+.tool.pressed:not([data-look="unavailable"]),
 .key.pressed {
   background: var(--pressed);
 }
@@ -182,9 +243,10 @@
  * selected cell's ring, the digit keys and the Notes key all change.
  */
 [data-notes-mode="true"] .cell.selected {
-  box-shadow: inset 0 0 0 2px var(--ring-notes);
-  outline: 2px dashed var(--ring-notes);
-  outline-offset: -5px;
+  /* Dashed at the very edge, so it never crosses a pencilled digit. */
+  box-shadow: none;
+  outline: 3px dashed var(--ring-notes);
+  outline-offset: -3px;
 }
 
 [data-notes-mode="true"] .key {
@@ -194,7 +256,8 @@
   padding-top: 8px;
 }
 
-[data-notes-mode="true"] .tool:nth-child(3) {
+.tool[data-look="on"],
+.tool[data-look="on"] .tool-detail {
   color: var(--bg);
   background: var(--ring-notes);
 }
