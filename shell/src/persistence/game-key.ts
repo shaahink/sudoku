@@ -1,27 +1,25 @@
 /**
- * SKELETON. The game key alone, read and written whole. The records and
- * settings keys, the backup before a migration and the corrupt-save handling
- * of design.md §8 are not built yet.
- *
- * Every storage call is wrapped: a refused read or write is reported, not
- * lost in silence.
+ * The game key read and written whole, with no regard to what `load` said.
+ * `main.ts` still calls these two; `game-slot.ts` replaces them.
  */
 
-const GAME_KEY = "sudoku.game";
+import { createGuardedStorage, problemLine, type GuardedStorage } from "./guarded-storage";
+import { GAME_KEY } from "./keys";
 
 export function readGame(report: (message: string) => void): string | null {
-  try {
-    return localStorage.getItem(GAME_KEY);
-  } catch (error) {
-    report(`storage read refused: ${String(error)}`);
-    return null;
-  }
+  const read = reporting(report).read(GAME_KEY);
+  return read.ok ? read.text : null;
 }
 
 export function writeGame(json: string, report: (message: string) => void): void {
-  try {
-    localStorage.setItem(GAME_KEY, json);
-  } catch (error) {
-    report(`storage write refused: ${String(error)}`);
-  }
+  reporting(report).write(GAME_KEY, json);
+}
+
+function reporting(report: (message: string) => void): GuardedStorage {
+  return createGuardedStorage(
+    () => localStorage,
+    (problem) => {
+      report(problemLine(problem));
+    },
+  );
 }
