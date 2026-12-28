@@ -33,6 +33,10 @@ $Tools = Join-Path $Root 'tools'
 $WebCrates = 'wasm-bindgen', 'js-sys', 'web-sys', 'serde-wasm-bindgen', 'tsify', 'tsify-next'
 $PureCrates = 'engine', 'game', 'bankgen'
 
+# Plain output everywhere: the counts below are read from it.
+$env:NO_COLOR = '1'
+$env:FORCE_COLOR = '0'
+
 $script:Failures = [System.Collections.Generic.List[string]]::new()
 $script:Counted = @{ rust = $null; shell = $null; browser = $null }
 
@@ -68,12 +72,16 @@ function Run([string]$Folder, [string]$Program, [string[]]$Arguments, [switch]$Q
     }
 }
 
+# Adds up a number that a test runner printed. A runner that passed and printed
+# no number this can read is a broken count, not a count of nothing.
 function Sum-Matches([string[]]$Lines, [string]$Pattern) {
     $total = 0
     foreach ($line in $Lines) {
-        $found = [regex]::Match($line, $Pattern)
+        $plain = $line -replace '\x1b\[[0-9;]*[A-Za-z]', ''
+        $found = [regex]::Match($plain, $Pattern)
         if ($found.Success) { $total += [int]$found.Groups[1].Value }
     }
+    if ($total -eq 0) { throw "no test count could be read from the output (pattern: $Pattern)" }
     return $total
 }
 

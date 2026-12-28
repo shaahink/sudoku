@@ -5,6 +5,10 @@ import { defineConfig } from "@playwright/test";
  * tests. WebKit gets one layout check. Neither is iOS Safari: these catch
  * regressions, and the phone is the judge of feel (design.md §7, ladder 7-8).
  */
+/** Each checkout can serve its own build: set E2E_PORT when two run at once. */
+const port = Number(process.env["E2E_PORT"] ?? 4173);
+const origin = `http://127.0.0.1:${port}`;
+
 const phone = { viewport: { width: 402, height: 874 }, deviceScaleFactor: 3, hasTouch: true, isMobile: true };
 
 export default defineConfig({
@@ -12,10 +16,10 @@ export default defineConfig({
   fullyParallel: true,
   forbidOnly: true,
   reporter: [["list"]],
-  use: { baseURL: "http://127.0.0.1:4173" },
+  use: { baseURL: origin },
   webServer: {
-    command: "npm run preview -- --host 127.0.0.1",
-    url: "http://127.0.0.1:4173",
+    command: `npm run preview -- --host 127.0.0.1 --port ${port}`,
+    url: origin,
     reuseExistingServer: false,
   },
   projects: [

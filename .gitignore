@@ -21,3 +21,6 @@ tools/canary/target/
 
 # Vercel project link (ids only, but local)
 .vercel/
+
+# Written by `vercel link`
+.env*
