@@ -1,8 +1,9 @@
 # Design
 
-Draft 2, 28 Dec 2026. Draft 1 went to a cold reviewer the same day; §11 records
-what changed and what was turned down. Read `brief.md` first; this document is how
-the brief gets built.
+Draft 3, 28 Dec 2026. Draft 1 went to a cold reviewer the same day; §11 records
+what changed and what was turned down. Draft 3 adds the owner's decisions (D8, D9,
+D11) and what a survey of existing projects changed (D15, D26, D27; see
+`prior-art.md`). Read `brief.md` first; this document is how the brief gets built.
 
 Every decision has a number and a status, the same convention as the backgammon
 project:
@@ -36,13 +37,17 @@ analytics, no settings she did not ask for, no tablet or desktop layout.
 | D4 | Rust | LOCKED |
 | D5 | Built in ordinary sessions, without Conductor | LOCKED |
 | D6 | Feedback through a Telegram group with her as observer | LOCKED |
-| D7 | Its own game: own name, look and puzzles | LOCKED |
-| D10 | A Cargo workspace: `engine`, `game`, `bankgen`, plus the shell (§3) | PROPOSED |
-| D11 | **What the shell is written in.** Strawman: TypeScript over the Rust core. Alternative: Rust with `web-sys` and no framework. Leptos is no longer the default (§3) | OPEN (owner) |
+| D7 | Its own game: own name and look, and no puzzle taken from the reference app | LOCKED |
+| D8 | Target: an iPhone 17 on the latest iOS. Nothing older is supported or tested | LOCKED |
+| D9 | Keep it standard: mainstream tools and standard web platform features only. No workaround that depends on one iOS version | LOCKED |
+| D10 | A Cargo workspace: `engine`, `game`, a thin `wasm` binding crate, `bankgen`, plus the shell (§3) | PROPOSED |
+| D11 | The shell is TypeScript over the Rust core. `engine` and `game` compile to WebAssembly; TypeScript owns the page, the touch handling and offline support (§3) | LOCKED |
 | D12 | The screen is ordinary page elements and CSS. No canvas, no game engine | PROPOSED |
 | D13 | The game is a pure reducer: `apply(state, command) -> state`. The shell owns time, storage, puzzle choice and the screen | PROPOSED |
 | D14 | A hint is the next placement plus the reasoning that justifies it, returned as structured data. The words are written in the shell | PROPOSED |
-| D15 | Puzzles ship as a pre-graded bank made on the owner's machine by `bankgen`. Nothing is generated on the phone | PROPOSED |
+| D15 | Puzzles ship as a pre-graded bank made on the owner's machine by `bankgen`. Nothing is generated on the phone. For the first release `bankgen` does not generate: it selects from a public-domain bank of 893,916 rated puzzles and regrades each with our engine (§4) | PROPOSED |
+| D26 | **Write the engine or adopt one.** `pencil-puzzles` (Rust, MIT) already rates by technique and returns hint steps with their dependencies. Strawman: a half-day spike against our two measured grids, then decide (§4) | OPEN (owner) |
+| D27 | Tooling: Vite and strict TypeScript with no UI framework; `wasm-pack` and `wasm-bindgen`, with TypeScript types derived from the Rust types; `vite-plugin-pwa` for the service worker, in the mode where a new version waits to be told | PROPOSED |
 | D16 | A level is data (allowed techniques, floor, ceiling), not code | PROPOSED |
 | D17 | A level exists in the app only once the engine can explain every step its puzzles need | PROPOSED |
 | D18 | Saved state is a versioned snapshot in `localStorage`, in three separate keys: the game in progress, her records, her settings | PROPOSED |
@@ -55,7 +60,7 @@ analytics, no settings she did not ask for, no tablet or desktop layout.
 | D25 | A hidden on-device panel shows touch-to-paint time, recent events, the version and whether storage is persisted | PROPOSED |
 | D30 | Rewards: a finish screen with her time and her best for that level, and a small record page. Nothing appears mid-game | OPEN (hers) |
 | D31 | A long press on a digit enters the other kind. Only possible if digits commit at lift | OPEN (hers) |
-| D32 | Digit-first entry: tap a digit with no cell selected and it stays armed, so each cell tap pencils or places it. Matches how she played in the recording | OPEN (hers) |
+| D32 | Digit-first entry: tap a digit with no cell selected and it stays armed, so each cell tap pencils or places it. Matches how she played in the recording. Optional extra seen in two apps: drag across cells to paint a note, the first cell deciding set or clear | OPEN (hers) |
 | D34 | Completed line: no overlay; at most one short flash of that line | OPEN (hers) |
 | D35 | Name | OPEN |
 | D36 | Two digit rows, one for answers and one for notes, so there is no mode to slip on. Conflicts with her "single row" | OPEN (hers) |
@@ -73,7 +78,9 @@ crates/
              Pure. No I/O, no clock, no randomness it does not receive, no web types.
   game/      One sitting. State, commands, the reducer, settings, undo, mistakes, timer maths.
              Depends on engine and serde. Still pure.
-  bankgen/   A command-line tool. Generates, grades and writes the puzzle bank.
+  wasm/      The binding. Exposes `apply` and the hint call to the browser and
+             derives the TypeScript types. No logic of its own.
+  bankgen/   A command-line tool. Selects, grades and writes the puzzle bank.
              Depends on engine. Never shipped to the phone.
 shell/       What she touches. Views, pointer handling, themes, storage, the service
              worker, the puzzle bank loader. Depends on game. See D11.
@@ -104,7 +111,9 @@ poor fit for a reactive framework and an easy fit for "build it once, then
 | B. Rust, no framework | Build the page once through `web-sys` and write `render(&State)` | All Rust. No framework version churn | `web-sys` is verbose, and its event closures are among the harder parts of Rust for a newcomer |
 | C. Leptos | A Rust reactive framework | Pleasant once learned | Adds `move` closures, `'static` bounds and macro errors on day one, for a screen that does not need reactivity. Its API is still moving (0.8, with 0.9 in release candidate) |
 
-The Stage 0 spike is plain HTML and script either way, so this does not block it.
+**Decided 28 Dec 2026: option A.** B and C stay in the table as the record of what
+was weighed. The Stage 0 spike is plain HTML and script, so it carries straight
+into the shell.
 
 **Where a swap would cut.** These are module boundaries, not traits. A trait is
 added when a second implementation is real, or a test needs a fake.
@@ -130,20 +139,44 @@ Time is not a seam: the shell passes `now_ms` inside the command.
 
 ## 4. Engine
 
+`prior-art.md` has the survey behind this section.
+
+**Write or adopt (D26).** `pencil-puzzles` is the closest thing found to this
+engine: Rust, MIT, no dependencies, rates by hardest technique, and its steps
+record which earlier steps they depend on. Against it: it was created on 5 Nov
+2026, its ratings have already changed once, it covers many puzzle types and not
+only Sudoku, and its public step type leaves out the cells and houses a hint must
+highlight. The spike: grade our two measured grids with it, compare with
+`calibration.md`, and see what a hint would get. Outcomes:
+
+- **Adopt:** vendor a pinned copy with its notice, so its ratings cannot move under
+  a shipped bank, and extend the step type.
+- **Write our own:** five techniques for the first release, using its step shape as
+  the model and its output as a test oracle.
+
+Either way `game`, the binding, `bankgen` and the shell are ours, and everything
+below describes what the engine must do, whoever wrote it.
+
 **Board model.** 81 cells; each empty cell holds a candidate set. Houses and peers
-are precomputed tables.
+are precomputed tables. A removed candidate stays removed: placing a digit must
+never recompute candidates from scratch, or earlier reasoning is silently lost.
 
 **Techniques.** Each is one function: given a board, return the first `Step` it
-finds or nothing. A `Step` carries the technique, the cells and houses it reasons
-from, and what follows: digits to place or candidates to remove. It carries no prose.
+finds or nothing. A `Step` carries a typed technique, the cells that establish the
+pattern with a role for each (the hinge and pincers of a wing, say), the houses
+involved, the candidates it removes, any digit it places, and the earlier steps it
+depends on. It carries no prose.
 
 **Ladder for the first release** (covers Master and Extreme as measured in
 `calibration.md`): hidden single, naked single, locked candidates, naked pair,
 hidden pair. Next: triples, quads, X-Wing (level 7); then XY-Wing, Swordfish
 (level 8). Chains only if they can be explained in two sentences.
 
-**Grader.** Apply the easiest technique that finds a step, repeat until solved or
-stuck. The grade is the hardest technique used plus a count of each.
+**Grader.** Apply the easiest technique that finds a step, in one fixed order,
+repeat until solved or stuck. The grade is the hardest technique used plus a count
+of each. No weighted score: every project surveyed that used one let it push
+puzzles across level lines. The grader is pinned, and the whole bank is regraded
+whenever it changes.
 
 **Hint (D14).** A single grader step is not a hint: "remove 5 from this cell" is
 about candidates she may never have pencilled, changes nothing she can see, and
@@ -166,6 +199,16 @@ and is read for ideas only, never added as a dependency.
 **Levels as data.** A level names its allowed techniques, a required hardest
 technique (the floor) and optional count ranges. Tuning a level is an edit to a
 table followed by a `bankgen` run.
+
+**Where puzzles come from (D15).** A public-domain bank of 893,916 puzzles, each
+with one solution and a published rating, is the raw material. `bankgen` reads it,
+checks uniqueness, regrades every candidate with our engine, and keeps those that
+land inside a level's band. So the first release needs no generator at all, and
+the published ratings double as a second opinion on our grader. Two cautions: some
+rating bands hold only a few hundred puzzles, and these were made by a different
+generator from the one she is used to, so whether they feel like hers is for her to
+say. A generator of our own is a later step, built on the loop in Simon Tatham's
+Solo, if the bank proves too thin or too different.
 
 ## 5. Game
 
@@ -226,12 +269,15 @@ launch to a usable board has a budget in the gate.
    mistakes on, a slipped digit otherwise costs a life.
 4. Hit areas tile by construction: one listener per surface, position mapped to a
    cell or key, so there are no dead gaps (D24).
-5. No double-tap zoom, no pinch zoom, no text selection, no long-press menu, no tap
-   highlight, no rubber-band scroll. The page never scrolls. Whether CSS alone
-   suppresses both zooms in a Home Screen app is a device test.
+5. No double-tap zoom, no pinch zoom, no text selection, no text magnifier, no
+   long-press menu, no tap highlight, no rubber-band scroll. The page never
+   scrolls. The CSS baseline for this is taken from a published MIT project. CSS
+   alone is reported not to stop the magnifier on iOS; the known fix cancels the
+   default action on a second touch in quick succession. Confirmed in the spike.
 6. A second finger never cancels the first.
-7. Notes mode is unmistakable: the digit keys change style and so does the Notes
-   key. Her one lost life in the recording was a mode slip.
+7. Notes mode is unmistakable, and shown where her finger is: the selected cell's
+   border changes with the mode, as do the digit keys and the Notes key. Her one
+   lost life in the recording was a mode slip.
 8. Nothing animates for longer than about 150 ms, and no animation blocks input.
 9. The layout does not shift when a number changes: tabular digits, fixed cell sizes.
 
@@ -333,7 +379,9 @@ not be raised. The gate scripts are not edited without the owner saying so.
 4. **Reducer scenarios.** Command scripts with the expected state, including the
    recorded game.
 5. **Bank validation.** Every shipped puzzle has one solution, sits inside its
-   level's band, and is solved by the engine without getting stuck.
+   level's band, and is solved by the engine without getting stuck. Our grade is
+   compared with the public bank's published rating; a puzzle where the two
+   disagree badly is read, not shipped.
 6. **Saved-game migration.** One saved file per schema version is committed, and
    the current build must load every one of them.
 7. **Browser tests.** A whole game by taps and an offline launch, in Chromium.
@@ -369,7 +417,11 @@ not in code comments. Comments say why, never what.
 **Updates (D19).** iOS usually resumes a Home Screen app instead of launching it,
 so "at next launch" is not an event to rely on.
 
-- Each time the app becomes visible, it asks the service worker to check for a new version.
+- A new version never takes over by itself. It installs and waits to be told.
+- A new version's files are fetched past the browser cache, so a stale copy cannot
+  be stored under the new version's name.
+- Each time the app becomes visible, and at most every five minutes, it asks the
+  service worker to check for a new version.
 - If a new version is already waiting when she comes back, the app reloads into it
   before she touches anything. State is saved per command, so nothing is lost.
 - A version that arrives while she is playing waits until the next time she leaves and returns.
@@ -386,7 +438,7 @@ so "at next launch" is not an event to rely on.
 | --- | --- | --- |
 | 0 | A throwaway page on her phone: a grid, a digit row, nothing else | One day. No Rust, no gates. Settles D23, the zoom and scroll suppression, the layout split, and the touch-to-paint number |
 | 1 | A playable grid: answers, notes, undo, erase, both themes, one hard-coded puzzle | `game`, the screen, the touch rules, the gate script, the on-device panel |
-| 2 | Master and Extreme, both mistake modes, timer, restart, saves and resumes, offline, updates | `engine` ladder to pairs, `bankgen`, storage, service worker |
+| 2 | Master and Extreme, both mistake modes, timer, restart, saves and resumes, offline, updates | The D26 spike, then the `engine` ladder to pairs, `bankgen` selecting from the public bank, storage, service worker |
 | 3 | Hints that explain the next step | The hint chain and wording for five techniques |
 | 4 | Level 7, then level 8 | More techniques, each with wording; more sample grids to calibrate |
 | 5 | Whatever she asks for | The Telegram group |
@@ -404,7 +456,8 @@ counted for both.
 - Whether one sample per level misreads where Master and Extreme sit.
 - Whether removing the Home Screen icon wipes her saved data.
 - Whether `unsafe` can be forbidden in a crate that uses the WebAssembly binding macros.
-- Her iOS version, and whether the owner has an iPhone or a Mac to test on between her sessions.
+- Whether the owner has an iPhone or a Mac to test on between her sessions.
+- The exact safe-area size on an iPhone 17 in Home Screen mode, measured in the spike; the layout table in §6 uses 390 × 844 pt as a stand-in.
 
 ## 11. What the cold review changed
 
