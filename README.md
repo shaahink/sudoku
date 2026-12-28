@@ -4,10 +4,10 @@ A Sudoku game for one person who plays Sudoku.com at its top two levels every da
 and is tired of everything around the puzzle: ads, events, scores, celebrations.
 Same core experience, none of the faff, tuned to how she plays.
 
-**Status (28 Dec 2026):** design at draft 5 and the skeleton built: a Rust engine and
-reducer compiled to WebAssembly, a TypeScript shell with the touch layer, one fixed
-puzzle that can be played, and a gate that runs locally and in CI. Next: the build
-lanes in `docs/design.md` §9.
+**Status (28 Dec 2026):** `v0.1.0` is released. Master and Extreme can be played end
+to end: 500 puzzles a level, notes, undo, both mistake modes, the clock, hints that
+explain themselves, saved games, offline and updates. Next: the phone checklist in
+`docs/design.md` §9, then levels 7 and 8.
 
 ## Where things are
 
