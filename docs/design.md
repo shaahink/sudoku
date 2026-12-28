@@ -753,7 +753,9 @@ Models: `reuse/offline-updates-saving.md` P5 to P8.
 `vite-plugin-pwa` in `injectManifest` mode with our own `src/sw.ts`, which
 precaches every built file: the page, the script, the WebAssembly file and the
 bank files. The file pattern list must name `.wasm` and the bank's `.txt` and
-`.json`, or they are silently left out; the offline browser test proves it.
+`.json`, or they are silently left out; the offline browser test proves it by
+comparing the built folder with what the worker stored. `vercel.json` is left out
+of the list: one file the host does not serve would fail the whole install.
 
 ### Updates (D19)
 
@@ -771,6 +773,13 @@ is not an event to rely on.
   for an update check, at most every five minutes.
 - A version that arrives while she is playing waits until the next time she
   leaves and returns. State is saved per command, so the reload loses nothing.
+- If she touches the app before the new version has taken over, the reload waits
+  until the next time she leaves and returns.
+- The update logic starts before the engine loads, so a deploy whose engine is
+  broken can still be replaced.
+- The page registers the worker itself, with `updateViaCache: 'none'`, so an
+  update check does not depend on the host's cache header. The worker claims open
+  pages when it activates, so the first visit is already covered.
 - If the engine fails to load after a bad deploy, a plain-HTML screen says so and
   offers a reload. Her saved game is untouched.
 - The version is shown in the menu.
