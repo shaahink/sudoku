@@ -11,6 +11,12 @@ pub const FORMAT: u32 = 1;
 /// The most steps Undo can take back.
 pub const UNDO_LIMIT: usize = 200;
 
+/// The mistake that ends the game.
+pub const MISTAKE_LIMIT: u8 = 3;
+
+/// The hints one game allows.
+pub const HINT_LIMIT: u8 = 3;
+
 /// One sitting, whole. This JSON is what crosses the boundary and what is
 /// written to storage (design.md §5 and §8).
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, TS)]
@@ -65,6 +71,12 @@ impl State {
             undo: Vec::new(),
             hint: None,
         }
+    }
+
+    /// Every cell matches the solution.
+    pub(crate) fn is_solved(&self) -> bool {
+        Cell::all()
+            .all(|cell| self.givens.get(cell).or(self.answers.get(cell)) == self.solution.get(cell))
     }
 }
 

@@ -1,5 +1,5 @@
-//! What the skeleton reducer does. The rules of design.md §5 get their own
-//! scenario files beside this one as they are built.
+//! Starting, selecting and entering, at their plainest. The rules of design.md
+//! §5 each have a scenario file beside this one.
 
 use crate::support::{Modes, Script, cell, digit, givens, right, solution};
 use engine::Candidates;
@@ -45,5 +45,5 @@ fn every_command_advances_the_clock_by_the_time_since_the_last() {
 #[test]
 fn nothing_is_entered_before_a_game_starts() {
     let script = Script { state: State::blank(), now_ms: 10 };
-    assert_eq!(script.select(0).answer(5).state.answers.get(cell(0)), None);
+    assert_eq!(script.select(0).answer(5).state, State::blank());
 }
