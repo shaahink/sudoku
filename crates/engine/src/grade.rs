@@ -41,12 +41,21 @@ impl Grade {
 /// Applies the earliest technique that finds a step, and repeats until the
 /// grid is solved or no technique finds anything.
 pub fn walk(grid: &Grid) -> Path {
+    walk_until(grid, |_| false)
+}
+
+/// The same walk, stopped after the first step that `last` accepts.
+pub(crate) fn walk_until(grid: &Grid, last: impl Fn(&Step) -> bool) -> Path {
     let mut board = Board::new(grid);
     let mut steps = Vec::new();
     while !board.is_solved() {
         let Some(step) = next_step(&board) else { break };
         board.apply(&step, steps.len());
+        let done = last(&step);
         steps.push(step);
+        if done {
+            break;
+        }
     }
     Path { steps, board }
 }
@@ -89,5 +98,20 @@ mod tests {
         let grade = grade(&Grid::EMPTY);
         assert!(!grade.solved);
         assert_eq!(grade.hardest(), None);
+    }
+
+    /// A bank puzzle rated 3.0, whose path uses a pair (id 00011fedd787).
+    const PAIR_TIER: &str =
+        "000050000000206000064000390045000810000020000000107000053000980090804060100030004";
+
+    #[test]
+    fn counts_every_step_once_and_separates_singles_from_skill() {
+        let grid: Grid = PAIR_TIER.parse().unwrap();
+        let (grade, path) = (grade(&grid), walk(&grid));
+        let total: u32 = Technique::LADDER.into_iter().map(|t| grade.count(t)).sum();
+        assert_eq!(usize::try_from(total), Ok(path.steps.len()));
+        let removing = path.steps.iter().filter(|step| step.places.is_none()).count();
+        assert_eq!(usize::try_from(grade.skill_steps()), Ok(removing));
+        assert_eq!(grade.hardest(), path.steps.iter().map(|step| step.technique).max());
     }
 }
