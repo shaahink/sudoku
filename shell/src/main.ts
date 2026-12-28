@@ -19,6 +19,7 @@ import { formatClock, playedMs } from "./render/clock";
 import { createView, type View } from "./render/view";
 import { createStore, type Store } from "./store";
 import { timeToPaint } from "./touch/touch-layer";
+import { startUpdates } from "./update";
 
 function nothing(): void {}
 
@@ -43,6 +44,7 @@ async function start(): Promise<void> {
   });
   const saved = readGame(panel.log);
   paintSaved(view, saved);
+  startUpdates();
 
   try {
     core = await initCore();
