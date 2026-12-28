@@ -1,0 +1,95 @@
+# The gate, then the deploy (design.md section 8, D45).
+#
+#   any push        the fast gate
+#   push to main    the full gate, then a preview deploy (the staging copy)
+#   tag v*          the full gate, then a production deploy
+#
+# A red gate stops the deploy. Vercel's own Git integration is off: this job
+# builds, and uploads the finished files. Not edited without the owner saying so.
+name: ci
+
+on:
+  push:
+    branches: ["**"]
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  gate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      CARGO_TERM_COLOR: never
+      RELEASE: ${{ startsWith(github.ref, 'refs/tags/v') }}
+      FULL: ${{ github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v') }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Name the build
+        run: |
+          if [ "$RELEASE" = "true" ]; then
+            echo "APP_VERSION=${GITHUB_REF_NAME}" >> "$GITHUB_ENV"
+          else
+            echo "APP_VERSION=${GITHUB_REF_NAME//\//-}-${GITHUB_SHA::7}" >> "$GITHUB_ENV"
+          fi
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: shell/package-lock.json
+
+      - uses: actions/cache@v6
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+          key: cargo-${{ runner.os }}-${{ hashFiles('rust-toolchain.toml', 'Cargo.lock', 'tools/canary/Cargo.lock') }}
+          restore-keys: cargo-${{ runner.os }}-
+
+      - name: Rust, as pinned in rust-toolchain.toml
+        run: rustup show active-toolchain || rustup toolchain install
+
+      - name: Shell dependencies
+        working-directory: shell
+        run: npm ci
+
+      - uses: actions/cache@v6
+        if: env.FULL == 'true'
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ hashFiles('shell/package-lock.json') }}
+
+      - name: Browsers for the browser tests
+        if: env.FULL == 'true'
+        working-directory: shell
+        run: npx playwright install --with-deps chromium webkit
+
+      - name: The gate
+        shell: pwsh
+        run: ./tools/gates.ps1 ${{ env.FULL == 'true' && 'full' || 'fast' }}
+
+      - name: Deploy
+        if: env.FULL == 'true'
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          VERCEL_ORG_ID: ${{ vars.VERCEL_ORG_ID }}
+          VERCEL_PROJECT_ID: ${{ vars.VERCEL_PROJECT_ID }}
+        run: |
+          if [ -z "$VERCEL_TOKEN" ] || [ -z "$VERCEL_PROJECT_ID" ]; then
+            echo "::notice title=Deploy skipped::No Vercel token or project id is set for this repository."
+            exit 0
+          fi
+          target=""
+          if [ "$RELEASE" = "true" ]; then target="--prod"; fi
+          url=$(npx --yes vercel@56.3.2 deploy shell/dist --yes --token "$VERCEL_TOKEN" $target)
+          echo "::notice title=Deployed ${APP_VERSION}::${url}"
+          echo "### Deployed ${APP_VERSION}" >> "$GITHUB_STEP_SUMMARY"
+          echo "${url}" >> "$GITHUB_STEP_SUMMARY"
