@@ -1,7 +1,7 @@
 /**
- * The fixture puzzle: one known grid for the gallery and for tests. It is
- * the picker exist. It is the first rating-3.0 puzzle of the public bank,
- * never a grid from the reference app (D7).
+ * The fixture puzzle: one known grid for the gallery and for tests. It is the
+ * first rating-3.0 puzzle of the public bank, never a grid from the reference
+ * app (D7).
  */
 
 import type { Action } from "../generated/Action";
