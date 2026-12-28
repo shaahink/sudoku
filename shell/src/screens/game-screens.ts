@@ -49,7 +49,8 @@ export function lost({ state }: ScreenInput): Screen {
     corner: null,
     items: [
       text(WORDS.lostDetail),
-      button(WORDS.restart, { type: "restart" }),
+      // It asks first: this button is where the digit that lost the game was.
+      button(WORDS.restart, { type: "open", overlay: { kind: "confirmRestart" } }),
       nextGame(state.level),
     ],
   };

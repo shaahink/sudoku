@@ -21,8 +21,8 @@ Design at draft 5. Phases 1 and 2 of the build plan are merged (design.md §9) a
 the app is wired: it starts from her saved game or the level choice, deals puzzles
 from the shipped bank (500 Master, 500 Extreme), plays by the whole of §5 with
 hints, saves after every command, works offline and updates when she leaves and
-returns. Left for Phase 3: browser tests of a whole game, the budgets, one cold
-review, the first tagged release, and the phone checklist.
+returns. The whole-game browser tests, the budgets and one cold review are done (its
+fixes are in). Left: the phone checklist (design.md §9), and levels 7 and 8.
 
 ## Working here
 

@@ -1,5 +1,5 @@
 {
-  "wasmGzipBytes": null,
+  "wasmGzipBytes": 120000,
   "applyMs": 2,
-  "launchMs": null
+  "launchMs": 1500
 }

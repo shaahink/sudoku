@@ -68,8 +68,8 @@ test.describe("first run", () => {
     // The page's own request is delayed, not one the worker answers.
     test.use({ serviceWorkers: "block" });
 
-    // Bug: each tap starts its own load, and the second game replaces the first.
-    test.fail("a second tap while the puzzles load does not use up a puzzle", async ({ page }) => {
+    // Once a bug: each tap started its own load, and the second game replaced the first.
+    test("a second tap while the puzzles load does not use up a puzzle", async ({ page }) => {
       const release = await holdMaster(page);
       await open(page);
       await tapButton(page, "New Master game");
@@ -81,8 +81,8 @@ test.describe("first run", () => {
       expect(await grid(page)).toBe(FIRST.givens);
     });
 
-    // Bug: the game starts its clock although a page has been opened since the choice.
-    test.fail("a game that arrives while the menu is open does not run its clock", async ({ page }) => {
+    // Once a bug: the game started its clock although a page had been opened since the choice.
+    test("a game that arrives while the menu is open does not run its clock", async ({ page }) => {
       const release = await holdMaster(page);
       await open(page);
       await tapButton(page, "New Master game");
@@ -212,6 +212,14 @@ test("three wrong digits end the game, and restart gives the same puzzle clean",
   expect(await state(page)).toEqual(lostGame);
   expect((await records(page)).levels.master.finished).toBe(0);
 
+  // Restart is where the digit keys were, so a second tap of the losing digit must not clear the board.
+  await tapButton(page, "Restart");
+  await expect(screen(page, "confirmRestart")).toBeVisible();
+  expect(await state(page)).toEqual(lostGame);
+  await tapButton(page, "Cancel");
+  await expect(screen(page, "lost")).toBeVisible();
+
+  await tapButton(page, "Restart");
   await tapButton(page, "Restart");
   await expect(page.locator(".screen")).toHaveCount(0);
   expect(await grid(page)).toBe(FIRST.givens);
@@ -305,10 +313,15 @@ test.describe("a bank file that cannot be loaded", () => {
     await openMenu(page);
     await tapButton(page, "New game");
     await tapButton(page, "New Extreme game");
-    await expect(page.locator(".recovery")).toContainText("could not be loaded");
+    const before = await grid(page);
+    await expect(screen(page, "noPuzzlesLeft")).toContainText("The Extreme puzzles could not be loaded");
     expect((JSON.parse((await stored(page, "sudoku.game")) ?? "") as { puzzleId: string }).puzzleId).toBe(FIRST.id);
-    await tapButton(page, "Reload");
-    await expect(page.locator(".cell.given")).toHaveCount(81 - OPEN.length);
+    // The page is over her game, with its clock stopped, and Cancel gives the game back as it was.
+    await timeIs(page, 60_000);
+    await tapButton(page, "Cancel");
+    await expect(page.locator(".screen")).toHaveCount(0);
+    expect(await grid(page)).toBe(before);
+    await expect(page.locator(".clock")).toHaveText("0:42");
     await tapTool(page, TOOL.notes);
     await expect(page.locator(".app")).toHaveAttribute("data-notes-mode", "true");
   });

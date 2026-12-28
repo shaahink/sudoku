@@ -216,11 +216,11 @@ test("sliding off the pause and menu buttons in the status band does nothing", a
 test.describe("when a level's puzzles cannot be loaded", () => {
   test.use({ serviceWorkers: "block" });
 
-  test("the reload button is a full target", async ({ page }) => {
+  test("the buttons of the page that says so are full targets", async ({ page }) => {
     await page.route("**/bank/master.txt", (route) => route.abort());
     await open(page);
     await tapButton(page, "New Master game");
-    await expect(page.locator(".recovery")).toBeVisible();
+    await expect(page.locator(".screen")).toContainText("could not be loaded");
     expect(await badButtons(page)).toEqual([]);
   });
 });

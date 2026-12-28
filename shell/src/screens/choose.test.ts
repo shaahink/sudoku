@@ -158,9 +158,12 @@ describe("the end screens", () => {
     ]);
   });
 
-  it("lost: then a restart, with no second question, or a new game at the same level", () => {
+  it("lost: then a restart, which asks first, or a new game at the same level", () => {
     const lost = shown(sampleInput(midGame({ phase: "lost", level: "extreme", mistakes: 3 })));
-    expect(requests(lost)).toEqual([{ type: "restart" }, { type: "newGame", level: "extreme" }]);
+    expect(requests(lost)).toEqual([
+      { type: "open", overlay: { kind: "confirmRestart" } },
+      { type: "newGame", level: "extreme" },
+    ]);
   });
 
   it("asks for a level when the finished game's level is not one it knows", () => {

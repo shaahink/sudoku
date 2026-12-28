@@ -463,7 +463,8 @@ Rules marked † are strawmen she has not been asked about (D39).
 The shell keeps, per level, the ids of bank puzzles she has played, and picks one
 she has not. When a level runs out it says so plainly and the owner ships more; it
 never repeats silently. A bank file that cannot be loaded is a different message
-from a level that has run out.
+from a level that has run out. While a level's puzzles are loading, a second
+choice is ignored.
 
 ### Tests are command scripts
 
@@ -490,7 +491,8 @@ to the tools row and the menu.
 
 Restart, new game, theme and the two modes live behind the one menu button. Restart
 asks once before clearing her work. A mode change takes effect at the next new game
-or restart. Turned sideways, the app shows the same portrait layout centred; it
+or restart. The Restart on the lost screen asks too: it sits where the digit
+keys were, under the finger that just lost the game. Turned sideways, the app shows the same portrait layout centred; it
 does not reflow, and nothing depends on the manifest's orientation field.
 
 The end screens sit below the grid in place of the keys, so nothing covers it.
@@ -695,6 +697,11 @@ size of the WebAssembly file, launch to a usable board, and one `apply` call
 `tools/budgets.json`. The size and launch budgets stay unset until the MVP's code is
 in, so a skeleton's number does not become a ceiling that then has to be raised; the
 gate reports both meanwhile.
+
+Set on 28 Dec 2026 from the whole MVP: the WebAssembly file measured 104,559 bytes
+compressed and its budget is 120,000; launch to a usable board measured 160 to 200 ms
+on the build machine and its budget is 1,500, which leaves room for the slower CI
+runner; one `apply` call measured 0.3 to 0.4 ms against its budget of 2.
 
 **The ratchet.** Three numbers that may only move one way: the test count may not
 fall, the count of `#[expect]` suppressions may not rise, a budget may not be

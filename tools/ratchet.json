@@ -2,7 +2,7 @@
   "tests": {
     "rust": 217,
     "shell": 332,
-    "browser": 17
+    "browser": 84
   },
   "expects": 0
 }
