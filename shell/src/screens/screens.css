@@ -1,0 +1,161 @@
+/*
+ * The screens around the game. Each is laid over the bands of `.app` that it
+ * stands in for, so opening or closing one never moves the grid.
+ */
+
+.screen {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  background: var(--bg);
+  color: var(--ink);
+  font-size: 17px;
+  line-height: 1.35;
+}
+
+/* Covers everything, inside the safe area. */
+.screen-page {
+  position: absolute;
+  inset: 0;
+  padding: calc(var(--safe-top) + 4px) calc(var(--safe-right) + 16px)
+    calc(var(--safe-bottom) + 12px) calc(var(--safe-left) + 16px);
+}
+
+/* The pause: exactly the grid's square. */
+.screen-board {
+  grid-area: 3 / 1;
+  z-index: 1;
+  width: var(--side);
+  height: var(--side);
+  justify-content: center;
+  align-items: center;
+  border: 2px solid var(--line);
+}
+
+/* The end screens: under the grid, where the keys were. */
+.screen-below {
+  grid-area: 4 / 1 / 7 / 2;
+  width: var(--side);
+  min-height: 0;
+  padding: 14px 8px 0;
+}
+
+.screen-head {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.screen-page .screen-head {
+  min-height: 48px;
+}
+
+.screen-title {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 600;
+}
+
+.screen p {
+  margin: 0;
+}
+
+.screen-text {
+  padding-bottom: 6px;
+}
+
+.screen .screen-small {
+  font-size: 14px;
+  color: var(--ink-soft);
+}
+
+.control,
+.corner,
+.option {
+  min-height: 48px;
+  min-width: 48px;
+  padding: 0 16px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+}
+
+.corner {
+  margin-right: -16px;
+  border-color: transparent;
+}
+
+.control.main {
+  border-color: var(--line);
+  background: var(--line);
+  color: var(--bg);
+}
+
+.screen-board .control {
+  min-width: 160px;
+}
+
+.choice {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.choice-options {
+  display: flex;
+}
+
+/* Joined, so the options read as one control with one choice made. */
+.option {
+  min-width: 64px;
+  padding: 0 12px;
+  border-radius: 0;
+  font-size: 15px;
+}
+
+.option + .option {
+  border-left: 0;
+}
+
+.option:first-child {
+  border-radius: 10px 0 0 10px;
+}
+
+.option:last-child {
+  border-radius: 0 10px 10px 0;
+}
+
+.option[aria-pressed="true"] {
+  background: var(--line);
+  color: var(--bg);
+}
+
+.control.pressed,
+.corner.pressed,
+.option.pressed {
+  background: var(--pressed);
+  color: var(--ink);
+}
+
+.screen-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.screen-table :is(th, td) {
+  padding: 6px 0;
+  font-weight: 400;
+  text-align: right;
+}
+
+.screen-table :is(th, td):first-child {
+  text-align: left;
+}
+
+.screen-table th {
+  font-size: 14px;
+  color: var(--ink-soft);
+}
