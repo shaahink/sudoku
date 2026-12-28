@@ -15,7 +15,7 @@ more or the fit is poor.
 | Project | Licence | What it offers | Verdict |
 | --- | --- | --- | --- |
 | `grantm/sudoku-exchange-puzzle-bank` | Public domain *(checked)* | 893,916 puzzles, each with one solution, rated by Sukaku Explainer's hardest step | **Use as data.** Removes the need for a generator in the first release |
-| `emieks/pencil-puzzles` | MIT *(checked)* | Rust. Rates by hardest technique, returns hint steps with their dependencies, generates to a level, 21 techniques, no dependencies | **Spike before deciding** (design D26). Closest fit found, but created 5 Nov 2026, and its public step type drops the cells and houses a hint needs to highlight |
+| `emieks/pencil-puzzles` | MIT *(checked)* | Rust. Rates by hardest technique, returns hint steps with their dependencies, generates to a level, 21 techniques, no dependencies | **A model, not a dependency** (design D26, after the deep read in `reuse/engine-pencil-puzzles.md`). Its public hint removes a candidate instead of placing a digit, it runs a solver on every hint, and vendoring means owning about 4,800 lines |
 | `komeilmehranfar/sudoku-core` | MIT | TypeScript. 31 techniques and a teaching hint that first reconciles the player's notes | Read. Best hint experience found; wrong language for the core |
 | `huangsam/rustoku` | MIT | Rust, 17 techniques, ships a WebAssembly build (186 kB) | Read. Its steps carry no pattern cells, it throws away eliminations after each placement, and it targets difficulty by clue count |
 | Simon Tatham's Puzzles, "Solo" | MIT | The clearest generation loop | Read, for when a generator is wanted |

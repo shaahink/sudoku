@@ -4,10 +4,10 @@ A Sudoku game for one person who plays Sudoku.com at its top two levels every da
 and is tired of everything around the puzzle: ads, events, scores, celebrations.
 Same core experience, none of the faff, tuned to how she plays.
 
-**Status (28 Dec 2026):** brief agreed, design at draft 3 after a cold review and a
-survey of existing projects. No code yet. Decided: a Home Screen web app on Vercel,
-a Rust core under a TypeScript shell, iPhone 17 on the latest iOS. Next is a
-one-day touch test page on her phone.
+**Status (28 Dec 2026):** brief agreed; design at draft 4 after a cold review, a
+survey of existing projects, and a deep read of the reusable ones. No code yet.
+Decided: a Home Screen web app on Vercel, a Rust core under a TypeScript shell,
+iPhone 17 on the latest iOS. Next is a one-day touch test page on her phone.
 
 ## Where things are
 
@@ -16,6 +16,7 @@ one-day touch test page on her phone.
 | `docs/brief.md` | What to build: her words, her answers, what is still open |
 | `docs/design.md` | How it gets built: numbered decisions, architecture, touch rules, harness, staging |
 | `docs/prior-art.md` | What already exists on GitHub: what to reuse, what to read, what to skip |
+| `docs/reuse/` | The parts bin: code extracted from those projects, checked against source. Start at its `README.md` |
 | `docs/reference-app.md` | How the app she uses now behaves, its flows, and what gets in her way |
 | `docs/calibration.md` | How hard her current puzzles really are, measured |
 | `docs/research.md` | Difficulty grading, puzzle generation, ways onto an iPhone, with sources |

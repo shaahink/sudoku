@@ -44,17 +44,66 @@ find a path that swaps one mid-level step for another; it will not find one that
 avoids pairs-level reasoning by a wide margin, and it cannot make these puzzles
 need more than they do.
 
-## Proposal for the four levels
+## Checked against the public bank
 
-The earlier idea of starting the new levels at wings and chains is too big a jump
-from where she plays now. A gentler ladder, to be tuned once there are more samples:
+Run 28 Dec 2026 with `tools/bank_check.py`: the first 300 puzzles at each published
+rating in the public bank's `hard.txt`, graded with the same `tools/grade.py`. The
+bank's ratings come from a different tool (Sukaku Explainer), so this compares two
+independent graders. The first 60 puzzles were also checked by brute force: all 60
+have exactly one solution.
 
-| Level | Hardest step a puzzle may need |
-| --- | --- |
-| Master | Locked candidates, pairs (as now) |
-| Extreme | Pairs, with more of them per puzzle (as now) |
-| New level 7 | Triples and quads, X-Wing |
-| New level 8 | XY-Wing, Swordfish; chains only if the hints can explain them clearly |
+    python -I tools/bank_check.py tools <path to hard.txt> 300 60
 
-Each level also needs a floor: a puzzle that only uses singles does not belong in
-level 7 whatever its ceiling.
+| Published rating | Its meaning there | Our hardest step, of 300 |
+| --- | --- | --- |
+| 2.6 | Pointing | Locked candidates 268, naked pair 26, hidden pair 6 |
+| 2.8 | Claiming | Locked candidates 261, naked pair 30, hidden pair 8, naked triple 1 |
+| 3.0 | Naked pair | **Naked pair 274**, hidden pair 23, naked triple 3 |
+| 3.2 | X-Wing | **X-Wing 223**, hidden pair 51, naked triple 19, hidden triple 7 |
+| 3.4 | Hidden pair | **Hidden pair 276**, X-Wing 19, naked triple 3, hidden triple 2 |
+| 3.6 | Naked triple | **Naked triple 276**, X-Wing 24 |
+| 3.8 | Swordfish | **Swordfish 265**, XY-Wing 30, hidden triple 5 |
+| 4.0 | Hidden triple, or short chains | 248 not solvable with our ladder; XY-Wing 49, swordfish 2, hidden triple 1 |
+| 4.2 | XY-Wing, or short chains | **XY-Wing 238**, swordfish 1; 61 not solvable with our ladder |
+| 4.4 | XYZ-Wing | 299 not solvable with our ladder |
+
+What it shows:
+
+- **The two graders agree** on the hardest step for 91 to 92 per cent of puzzles at
+  3.0, 3.4 and 3.6, and for 74 to 88 per cent at 3.2, 3.8 and 4.2. The differences
+  are path order, not errors: both tools solve the puzzle.
+- **Ratings 4.0 and 4.4 are no use to us.** They are mostly techniques outside our
+  ladder.
+- **Her puzzles sit at the gentle end of the pair tier.** Counting every step that
+  is not a single as a skill step, hers needed 2 (Master) and 3 (Extreme), each
+  with a single pair step.
+
+| Skill steps | 1 | 2 | 3 | 4 | 5 | 6 or more |
+| --- | --- | --- | --- | --- | --- | --- |
+| Rating 3.0, of 297 pair-tier puzzles | 22 | 35 | 48 | 51 | 36 | 105 |
+| Rating 3.4, of 276 pair-tier puzzles | 11 | 17 | 31 | 42 | 44 | 131 |
+
+- Bank puzzles at these ratings average 52 hidden singles and 27 givens; hers had
+  58 and 52 hidden singles, 23 and 28 givens. Structurally they are the same kind
+  of puzzle.
+- Neither of her grids has its clues laid out with 180-degree symmetry. About 62
+  per cent of the bank does.
+
+## The four levels
+
+The earlier idea of starting the new levels at wings and chains was too big a jump
+from where she plays now. The definitions now in `design.md` §4:
+
+| Level | Hardest step | Skill steps | Bank ratings drawn from | Rough supply |
+| --- | --- | --- | --- | --- |
+| Master | A naked or hidden pair | 1 or 2 | 3.0, 3.4 | 7,000 |
+| Extreme | A naked or hidden pair | 3 to 5 | 3.0, 3.4 | 21,000 |
+| Level 7 | A naked triple, hidden triple or X-Wing | any | 3.2, 3.6 | 28,000 |
+| Level 8 | An XY-Wing or Swordfish | any | 3.8, 4.2 | 23,000 |
+
+Supply is the sample's share scaled to the bank's count at each rating, so it is an
+estimate. Keeping only asymmetric puzzles cuts each by roughly 60 per cent, which
+still leaves several times the 500 a level needs.
+
+The Master and Extreme split fits her two puzzles and nothing more. It is the first
+thing to retune when more of her starting grids arrive.

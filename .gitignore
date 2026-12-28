@@ -4,3 +4,12 @@
 reference/
 
 __pycache__/
+
+# The public puzzle bank, downloaded for bankgen. Public domain but 32 MB.
+crates/bankgen/input/
+
+# Build output
+target/
+node_modules/
+shell/pkg/
+shell/dist/

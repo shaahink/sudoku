@@ -61,14 +61,25 @@ can be. No ads. Tailored to what she asked for.
    - two digit rows, one for answers and one for notes, so there is no mode at all
      (this goes against her "single row").
 6. **What a hint shows.** Proposed: the next digit that can be placed, where, and
-   the reasoning that gets there. The alternative is to name the technique and the
-   area and leave the digit to her.
+   the reasoning that gets there, all at once. Alternatives: name the technique and
+   the area and leave the digit to her; or reveal in three taps (where to look,
+   then the reasoning, then the digit) so she can stop as soon as she sees it.
 7. **After three mistakes:** the same puzzle again, a new one, or a choice?
 8. **Does a digit register when her finger lands or when it lifts?** Lifting lets
    her slide off a wrong key. She tries both in the first test page and picks.
 9. **Were the force-quits in the recording to escape the ads?**
 10. **Ten untouched starting grids per level**, as screenshots, so the levels are
-    not tuned on one sample each.
+    not tuned on one sample each. On the two measured so far, Master and Extreme
+    are the same kind of puzzle (`calibration.md`).
+11. **Four small rules, built as proposed until she says otherwise:**
+    - With mistakes on, a correct answer cannot be changed or erased.
+    - With mistakes on, a wrong (red) digit does not clear her notes.
+    - Tapping the digit a cell already shows clears it.
+    - A note typed into a cell that holds an answer is refused, not swapped in.
+12. **Do the puzzles feel like hers?** They come from a public collection made by
+    a different generator. She plays a few at each level and says.
+13. **Changing a mode mid-game.** Proposed: mistakes and hints on or off take
+    effect at the next new game or restart.
 
 ## Consequences already accepted
 
@@ -79,8 +90,7 @@ can be. No ads. Tailored to what she asked for.
 - **The two new levels are ours to define.** See `calibration.md` for where her
   current puzzles sit and what a sensible step up looks like.
 
-## Not decided
+## Decided since, and still open
 
-Name. Platform and how it reaches her iPhone. Language and engine. Whether puzzles
-are generated on the device or shipped as a graded bank. All deliberately left for
-later.
+Decided (see `design.md`): a web app on her Home Screen, a Rust core under a
+TypeScript shell, puzzles shipped as a graded bank. Still open: the name.
