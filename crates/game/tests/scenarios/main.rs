@@ -5,4 +5,11 @@
 #[cfg(test)]
 mod support;
 
-mod skeleton;
+mod basics;
+mod clock;
+mod entry;
+mod modes;
+#[cfg(test)]
+mod new_game;
+mod phases;
+mod undo;
