@@ -125,3 +125,12 @@ The Rust engine was run over the same sample once its six techniques existed.
   were 7,000 and 21,000.
 - Playing the finishable sample puzzles from start to finish by hints gives
   10,729 hints: 10,331 are a single step and the longest chain is nine.
+- `bankgen` read all 321,592 puzzles: none malformed, every one with exactly one
+  solution. After the uniqueness and symmetry filters the supply is Master 3,048
+  and Extreme 8,029, of which 500 each are shipped.
+- The 500 shipped per level: Master has one skill step in 177 puzzles and two in
+  323; Extreme has three in 163, four in 164 and five in 173. Hidden singles and
+  givens are nearly the same in both (median 52 and 53 hidden singles, 27 givens).
+  The difference between the levels is mostly locked candidates: pointing plus
+  claiming average 0.5 steps a puzzle in Master and 2.6 in Extreme, while pair
+  steps average 1.1 and 1.4. Whether that feels like her two levels is hers to say.

@@ -17,14 +17,12 @@ WebAssembly under a TypeScript shell, hosted on Vercel, fully offline.
 
 ## State (28 Dec 2026)
 
-Design at draft 5. Phase 1 (the skeleton) is done and the first wave of Phase 2 is
-merged (design.md §9): six techniques and the hint chain in the engine, the whole
-reducer except the hint command, save and load, the screens, guarded storage with
-records and the bank reader. The screens and storage are built but not yet wired
-into `shell/src/main.ts`, which still starts one fixed puzzle. Files that open with
-`SKELETON` say what they do not do yet. Next: the offline lane, then the second
-wave (`bankgen`, the hint command and its words, a whole game by taps), then the
-wiring.
+Design at draft 5. Phases 1 and 2 of the build plan are merged (design.md §9) and
+the app is wired: it starts from her saved game or the level choice, deals puzzles
+from the shipped bank (500 Master, 500 Extreme), plays by the whole of §5 with
+hints, saves after every command, works offline and updates when she leaves and
+returns. Left for Phase 3: browser tests of a whole game, the budgets, one cold
+review, the first tagged release, and the phone checklist.
 
 ## Working here
 

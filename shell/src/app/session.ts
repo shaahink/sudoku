@@ -4,6 +4,7 @@
  */
 
 import type { State } from "../generated/State";
+import { createHintPosition } from "../hints/steps";
 import type { LevelId, Records, Settings, ThemeChoice } from "../model";
 import type { KeptValue } from "../persistence/kept-value";
 import { recordsAfter } from "../persistence/record-events";
@@ -23,6 +24,8 @@ export interface SessionDeps {
   readonly records: KeptValue<Records>;
   readonly games: Games;
   readonly version: string;
+  /** The board and the key rows. `hintStep` is the step of a hint on show, from 0. */
+  paint(state: State, hintStep: number): void;
   render(input: ScreenInput): void;
   applyTheme(choice: ThemeChoice): void;
   copy(text: string): Promise<void>;
@@ -39,6 +42,14 @@ export interface Session {
 }
 
 type SettingRequest = Extract<ScreenRequest, { type: "setTheme" | "setMistakes" | "setHints" }>;
+type GameRequest = Extract<ScreenRequest, { type: "pause" | "resume" | "dismissHint" }>;
+
+const TO_THE_GAME: readonly ScreenRequest["type"][] = ["pause", "resume", "dismissHint"];
+
+/** Requests that are a command of the game's, sent on as they are. */
+function isForTheGame(request: ScreenRequest): request is GameRequest {
+  return TO_THE_GAME.includes(request.type);
+}
 
 export function createSession(deps: SessionDeps): Session {
   return new LiveSession(deps);
@@ -47,6 +58,7 @@ export function createSession(deps: SessionDeps): Session {
 class LiveSession implements Session {
   private overlay: Overlay | null = null;
   private before: State;
+  private readonly hintPosition = createHintPosition();
 
   constructor(private readonly deps: SessionDeps) {
     this.before = deps.store.state();
@@ -72,8 +84,13 @@ class LiveSession implements Session {
 
   show(): void {
     const { store, settings, records, version } = this.deps;
+    const state = store.state();
+    // On every paint, so a new hint starts at its first step.
+    const hintStep = this.hintPosition.at(state);
+    this.deps.paint(state, hintStep);
     this.deps.render({
-      state: store.state(),
+      state,
+      hintStep,
       settings: settings.current(),
       records: records.current(),
       overlay: this.overlay,
@@ -82,19 +99,22 @@ class LiveSession implements Session {
   }
 
   private carryOut(request: ScreenRequest): void {
+    if (isForTheGame(request)) {
+      this.deps.store.dispatch({ type: request.type });
+      return;
+    }
     switch (request.type) {
       case "open":
       case "close":
+        break;
+      case "hintStep":
+        this.hintPosition.moveTo(request.step);
         break;
       case "newGame":
         void this.begin(request.level);
         break;
       case "restart":
         this.deps.games.restart();
-        break;
-      case "pause":
-      case "resume":
-        this.deps.store.dispatch({ type: request.type });
         break;
       case "copyRecords":
         void this.copyRecords();

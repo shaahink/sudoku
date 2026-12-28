@@ -24,6 +24,7 @@ const GAME = { phase: "playing", level: "master", puzzleId: "a", elapsedMs: 0 } 
 class Rig {
   readonly sent: Action["type"][] = [];
   readonly shown: ScreenInput[] = [];
+  readonly painted: number[] = [];
   readonly themes: string[] = [];
   readonly settings = kept<Settings>(DEFAULT_SETTINGS);
   readonly records = kept<Records>(EMPTY_RECORDS);
@@ -56,6 +57,9 @@ class Rig {
         },
       },
       version: "v-test",
+      paint: (_state, hintStep) => {
+        this.painted.push(hintStep);
+      },
       render: (input) => {
         this.shown.push(input);
       },
@@ -192,6 +196,41 @@ describe("records", () => {
     session.request({ type: "copyRecords" });
     await settled();
     expect(rig.last()?.overlay).toEqual({ kind: "menu", copy: "failed" });
+  });
+});
+
+describe("a hint on show", () => {
+  const step = { technique: "nakedSingle" } as unknown as import("../generated/Step").Step;
+  const WITH_HINT = { ...GAME, hint: { kind: "chain", steps: [step, step, step] } } as State;
+
+  it("moves between the steps of a chain without sending the game anything but the clock", () => {
+    const rig = new Rig();
+    const session = rig.open();
+    rig.becomes(WITH_HINT);
+
+    session.request({ type: "hintStep", step: 2 });
+
+    expect(rig.painted.at(-1)).toBe(2);
+    expect(rig.last()?.hintStep).toBe(2);
+    expect(rig.sent).toEqual(["wake"]);
+  });
+
+  it("starts a new hint at its first step", () => {
+    const rig = new Rig();
+    const session = rig.open();
+    rig.becomes(WITH_HINT);
+    session.request({ type: "hintStep", step: 2 });
+
+    rig.becomes({ ...GAME, hint: null });
+    rig.becomes({ ...WITH_HINT, hintsUsed: 2 });
+
+    expect(rig.painted.at(-1)).toBe(0);
+  });
+
+  it("sends her dismissal to the game", () => {
+    const rig = new Rig();
+    rig.open().request({ type: "dismissHint" });
+    expect(rig.sent).toEqual(["dismissHint", "wake"]);
   });
 });
 

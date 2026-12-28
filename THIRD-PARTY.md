@@ -10,6 +10,7 @@ or public-domain sources. Ideas from GPL-family or unlicensed projects are in
 | `shell/src/touch/touch-layer.css` | choganhq/chogan, `www/lib/chogan.css` | `e00fdc4` | MIT, Copyright (c) 2026 Chogan (choganhq) | The page lock: tap highlight, overscroll, text-size-adjust, the fixed body with selection and callout off |
 | `shell/src/touch/touch-layer.css` | medmunds/puzzles-web, `src/puzzle/puzzle-view-interactive.ts` | `24624ba` | MIT, Copyright © 2025–2026 Mike Edmunds | The surface rule: `touch-action` and `user-select` off on the play area |
 | `crates/engine/tests/data/bank-sample.txt` | grantm/sudoku-exchange-puzzle-bank, `hard.txt` | `d8c8eba` | Public domain (Unlicense) | 400 puzzles, unchanged: id, givens, published rating |
+| `shell/public/bank/master.txt`, `shell/public/bank/extreme.txt` | grantm/sudoku-exchange-puzzle-bank, `hard.txt` | `d8c8eba` | Public domain (Unlicense) | 1,000 puzzles: ids and givens unchanged; the solutions are computed by our engine |
 | `crates/game/tests/scenarios/support.rs`, `shell/src/bank/fixed.ts`, test fixtures that use the same grid | grantm/sudoku-exchange-puzzle-bank, `hard.txt` | `d8c8eba` | Public domain (Unlicense) | One puzzle, id `00011fedd787` |
 
 Modelled on, with no code copied: the magnifier guard and the pointer handling

@@ -1,7 +1,7 @@
 {
   "tests": {
-    "rust": 175,
-    "shell": 220,
+    "rust": 217,
+    "shell": 312,
     "browser": 17
   },
   "expects": 0

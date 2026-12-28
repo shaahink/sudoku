@@ -349,7 +349,9 @@ A **skill step** is any step that is not a single.
    run is repeatable.
 4. It writes `shell/public/bank/<level>.txt`, one puzzle per line as
    `<id> <81 givens> <81 solution digits>`, and `bank.json` with the grader
-   version, the source commit and the counts. About 90 KB per level before compression.
+   version (a fingerprint of its grades for the engine's sample), the ladder, the
+   source commit, the settings and the counts. Any change to the ladder or to a
+   grade makes the gate fail until `bankgen` is run again. About 90 KB per level before compression.
 5. It prints an agreement table of published rating against our hardest step.
 
 Two things to know about these puzzles. About 62 per cent have clues laid out
@@ -450,6 +452,11 @@ Rules marked † are strawmen she has not been asked about (D39).
 - A chain uses up one hint. "Stuck" and "already solved" do not.
 - The outcome is stored in `state.hint`, so it survives a reload. Any command that
   changes the board, or `DismissHint`, clears it. Notes are part of the board.
+- Asking again while a chain is on show changes nothing and uses nothing: it is
+  the same chain.
+- The candidates of each cited cell are taken from the board and the hint's own
+  earlier steps, not from the engine's whole walk, so a digit is never missing
+  without a reason.
 
 ### Puzzle choice
 
@@ -488,8 +495,8 @@ does not reflow, and nothing depends on the manifest's orientation field.
 
 The end screens sit below the grid in place of the keys, so nothing covers it.
 An open page stops the clock with `Suspend`; closing it sends `Wake`. Every
-on-screen word of the screens is in `src/screens/words.ts`, so she can read them
-in one place. `dev/gallery.html` shows every screen from fixed data and is not in
+on-screen word of the screens is in `src/screens/words.ts`, and of a hint in
+`src/hints/words.ts`, so she can read them all. `dev/gallery.html` shows every screen from fixed data and is not in
 the build.
 
 **First paint.** `index.html` carries the background colour and an empty grid
@@ -562,11 +569,15 @@ can override it.
 
 `explain(step)` in `src/hints/` turns a step into a sentence, with an exhaustive
 switch over the technique so a new one cannot ship without words. Templates for
-the first six are drafted in `reuse/hints-and-wording.md`, for example: "These two
-cells can only hold 3 or 7. Between them they use up both, so 3 and 7 can be
-removed from the other cells in row 4." Cells are named in plain words, never as
-"R4C2". While a hint is up, the cited cells are ringed and show the engine's
-candidates. She reads every template before it ships.
+the first six were drafted in `reuse/hints-and-wording.md` and reworded for the
+screen, for example: "The two ringed cells can only hold 3 or 7. Between them they
+use up both, so no other cell in row 4 can hold 3 or 7." Cells are named by row and
+column in words, and boxes by where they are ("the top left box"), never as "R4C2".
+A hint of one step shows the cell, the digit and the reasoning together. A longer
+chain shows one step at a time under the digit keys, with Back and Next, and its
+last step names the digit and the cell. While a step is up, the cells of its pattern
+are ringed and show their candidates in place of her notes or a red digit. She reads
+every template before it ships.
 
 ### What is never drawn
 

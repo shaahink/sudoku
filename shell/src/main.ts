@@ -70,7 +70,6 @@ async function start(): Promise<void> {
   if (store === null) {
     return;
   }
-  store.subscribe(view.render);
   const session = openSession(store, storage, settings, ui);
   wire(store, session, ui);
   guard(panel.switches().guard);
@@ -174,6 +173,7 @@ function showNeedsUpdate(view: View, state: State): void {
     settings: DEFAULT_SETTINGS,
     records: EMPTY_RECORDS,
     overlay: { kind: "needsUpdate" },
+    hintStep: 0,
     version: APP_VERSION,
   });
 }
@@ -199,6 +199,7 @@ function openSession(
     records,
     games,
     version: APP_VERSION,
+    paint: ui.view.render,
     render: (input) => {
       screens?.render(input);
     },
