@@ -29,6 +29,8 @@ const PAIRS: readonly (readonly [string, readonly string[], number])[] = [
   ["given", ["cell", "house", "selected"], 4.5],
   ["answer", ["cell", "house", "selected", "bg", "pressed"], 4.5],
   ["note", ["cell", "house", "selected", "bg", "pressed"], 4.5],
+  // The ring and the candidates of a cited cell.
+  ["hint", ["cell", "house", "selected"], 4.5],
   ["wrong", ["cell", "house", "selected"], 3],
   ["ink", ["bg", "pressed"], 4.5],
   ["ink-soft", ["bg", "pressed"], 4.5],

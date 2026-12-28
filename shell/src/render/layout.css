@@ -164,6 +164,21 @@
   color: var(--wrong);
 }
 
+/*
+ * A cell the hint on show is about. The ring is drawn inside the selected
+ * cell's own, which keeps showing the notes mode, and the candidates inside both.
+ */
+.cell.cited::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border: 3px solid var(--hint);
+}
+
+.cell.cited.selected::after {
+  inset: 3px;
+}
+
 .notes {
   position: absolute;
   inset: 2px;
@@ -171,6 +186,15 @@
   grid-template: repeat(3, 1fr) / repeat(3, 1fr);
   font-size: max(7px, 2.4cqi);
   color: var(--note);
+}
+
+.cited .notes {
+  inset: 3px;
+  color: var(--hint);
+}
+
+.cited.selected .notes {
+  inset: 6px;
 }
 
 .notes span {

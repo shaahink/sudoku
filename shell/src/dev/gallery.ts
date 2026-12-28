@@ -28,7 +28,7 @@ function showOne(root: HTMLElement, name: string, theme: ThemeChoice): void {
   document.documentElement.style.setProperty("--safe-bottom", "34px");
   applyTheme(theme);
   const view = createView(root);
-  view.render(input.state);
+  view.render(input.state, input.hintStep);
   view.clock.textContent = formatClock(input.state.elapsedMs);
   createScreens(view, { request() {} }).render(input);
 }

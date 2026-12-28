@@ -4,10 +4,12 @@
  */
 
 import { FIXED_PUZZLE } from "../bank/fixed";
+import type { Hint } from "../generated/Hint";
 import type { State } from "../generated/State";
 import { DEFAULT_SETTINGS, type Records } from "../model";
 import { digitAt } from "../render/cell-paint";
 import type { Overlay, ScreenInput } from "../screens/contract";
+import HINTS from "./hint-samples.json";
 
 const PUZZLE = FIXED_PUZZLE.type === "newGame" ? FIXED_PUZZLE : null;
 const GIVENS = PUZZLE?.givens ?? "";
@@ -65,7 +67,7 @@ export function midGame(changes: Partial<State> = {}): State {
   return sampleState({
     answers,
     // Every note she might have: the digits not yet seen from that cell.
-    notes: CELLS.map((index) => openDigits(index, answers)),
+    notes: CELLS.map((index) => openDigits(index, GIVENS, answers)),
     mistakes: 1,
     hintsUsed: 1,
     elapsedMs: 754_000,
@@ -74,12 +76,12 @@ export function midGame(changes: Partial<State> = {}): State {
   });
 }
 
-function openDigits(index: number, answers: string): number {
-  if (digitAt(GIVENS, index) + digitAt(answers, index) > 0) {
+function openDigits(index: number, givens: string, answers: string): number {
+  if (digitAt(givens, index) + digitAt(answers, index) > 0) {
     return 0;
   }
   const seen = CELLS.filter((other) => meets(index, other)).map(
-    (other) => digitAt(GIVENS, other) || digitAt(answers, other),
+    (other) => digitAt(givens, other) || digitAt(answers, other),
   );
   return [1, 2, 3, 4, 5, 6, 7, 8, 9]
     .filter((digit) => !seen.includes(digit))
@@ -110,11 +112,33 @@ export function sampleInput(
   return {
     state,
     overlay,
+    hintStep: 0,
     settings: DEFAULT_SETTINGS,
     records: SAMPLE_RECORDS,
     version: SAMPLE_VERSION,
     ...changes,
   };
+}
+
+export type HintName = keyof typeof HINTS;
+
+/**
+ * A board with a hint on show, exactly as the engine gave it: a native test
+ * asks for each again. For a pair, pointing or claiming, whose steps place
+ * nothing, it is the shortest chain that starts with one.
+ */
+export function hintState(name: HintName, changes: Partial<State> = {}): State {
+  const state = HINTS[name] as State;
+  const notes = CELLS.map((index) => openDigits(index, state.givens, state.answers));
+  return { ...state, notes, elapsedMs: 754_000, undo: [{ changes: [] }], ...changes };
+}
+
+function hintInput(name: HintName, hintStep = 0, changes: Partial<State> = {}): ScreenInput {
+  return sampleInput(hintState(name, changes), null, { hintStep });
+}
+
+function outcomeInput(hint: Hint, mistakesOn = true): ScreenInput {
+  return sampleInput(midGame({ hint, mistakesOn, mistakes: 0 }));
 }
 
 const finished = { answers: solvedUpTo(81), elapsedMs: 1_394_000, undo: [] };
@@ -143,4 +167,19 @@ export const SAMPLES: Readonly<Record<string, ScreenInput>> = {
   records: sampleInput(midGame(), { kind: "records" }),
   "no-puzzles-left": sampleInput(midGame(), { kind: "noPuzzlesLeft", level: "master" }),
   "needs-update": sampleInput(NO_GAME, { kind: "needsUpdate" }),
+  "hint-hidden-single": hintInput("hiddenSingle"),
+  "hint-naked-single": hintInput("nakedSingle"),
+  "hint-pointing": hintInput("pointing"),
+  "hint-pointing-last": hintInput("pointing", 1),
+  "hint-claiming": hintInput("claiming"),
+  "hint-naked-pair": hintInput("nakedPair"),
+  "hint-hidden-pair": hintInput("hiddenPair"),
+  "hint-long-first": hintInput("nineSteps"),
+  "hint-long-middle": hintInput("nineSteps", 4),
+  "hint-long-last": hintInput("nineSteps", 8),
+  "hint-selected": hintInput("nineSteps", 8, { selected: 26 }),
+  "hint-selected-notes-mode": hintInput("nineSteps", 8, { selected: 26, notesMode: true }),
+  "hint-stuck": outcomeInput({ kind: "stuck" }),
+  "hint-solved": outcomeInput({ kind: "solved" }),
+  "hint-board-wrong": outcomeInput({ kind: "boardWrong" }, false),
 };

@@ -29,6 +29,9 @@ function addItem(parent: HTMLElement, item: Item, handlers: ScreenHandlers): voi
     case "button":
       addButton(parent, item.main ? "control main" : "control", item.button, handlers);
       break;
+    case "row":
+      addRow(parent, item, handlers);
+      break;
     case "choice":
       addChoice(parent, item, handlers);
       break;
@@ -51,6 +54,19 @@ function addButton(
     handlers.request(button.request);
   });
   return control;
+}
+
+type Row = Extract<Item, { kind: "row" }>;
+
+function addRow(parent: HTMLElement, item: Row, handlers: ScreenHandlers): void {
+  const row = element("div", "button-row", parent);
+  for (const button of item.buttons) {
+    if (button === null) {
+      element("span", "", row);
+    } else {
+      addButton(row, "control", button, handlers);
+    }
+  }
 }
 
 type Choice = Extract<Item, { kind: "choice" }>;

@@ -5,7 +5,8 @@
  * media query and the override, so it is written twice and a test compares them.
  *
  * Dark is hers: black background, green grid, pale green for the selected
- * cell's row, column and box. Answers are blue, notes grey, a wrong digit red.
+ * cell's row, column and box. Answers are blue, notes grey, a wrong digit red. The
+ * cells a hint is about are amber, a colour nothing else has.
  * `theme.test.ts` measures the contrast of every pair that meets on screen.
  */
 
@@ -19,6 +20,7 @@
   --selected: #274d39;
   --ring: #6ee7a0;
   --ring-notes: #d5dad6;
+  --hint: #ffb84d;
   --given: #f1faf4;
   --answer: #7dbbff;
   --note: #b4bab5;
@@ -40,6 +42,7 @@
     --selected: #c6e5cf;
     --ring: #2f6f4a;
     --ring-notes: #4f5650;
+  --hint: #8f4700;
     --given: #16221b;
     --answer: #1a55bd;
     --note: #565d57;
@@ -61,6 +64,7 @@
   --selected: #c6e5cf;
   --ring: #2f6f4a;
   --ring-notes: #4f5650;
+  --hint: #8f4700;
   --given: #16221b;
   --answer: #1a55bd;
   --note: #565d57;

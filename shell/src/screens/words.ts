@@ -20,6 +20,8 @@ export const WORDS = {
   menu: "Menu",
   close: "Close",
   cancel: "Cancel",
+  back: "Back",
+  next: "Next",
 
   pause: "Pause",
   paused: "Paused",
