@@ -15,6 +15,11 @@ export interface StoreDeps {
   save(json: string): void;
   /** The engine threw. The last good state stays on screen and in storage. */
   onFault(error: unknown): void;
+  /**
+   * True when what is stored is no longer what this page put there: another
+   * page has played on. Nothing more is applied or saved from this one.
+   */
+  stale?(): boolean;
 }
 
 export interface Store {
@@ -32,7 +37,7 @@ export function createStore(core: Core, initial: Snapshot, deps: StoreDeps): Sto
     state: () => current.state,
     dispatch(action) {
       // After a trap the module may be unusable, so nothing more is sent to it.
-      if (faulted) {
+      if (faulted || deps.stale?.() === true) {
         return;
       }
       try {

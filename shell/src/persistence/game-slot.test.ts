@@ -76,13 +76,37 @@ describe("the game slot", () => {
     expect(slot.write("new")).toBe(true);
   });
 
-  it("does not remove a bad save that could not be copied", () => {
+  it("does not remove a bad save that could not be copied, or let a new game replace it", () => {
     const { fake, storage, slot } = rig(OLD);
     slot.read();
     fake.failing.add("setItem");
     slot.settle({ migratedFrom: null, problem: "unreadable" });
     expect(fake.values.get("sudoku.game")).toBe(OLD);
     expect(storage.problems().map((p) => p.key)).toEqual(["sudoku.corrupt.game"]);
+
+    fake.failing.clear();
+    expect(slot.write("new")).toBe(false);
+    expect(fake.values.get("sudoku.game")).toBe(OLD);
+  });
+
+  it("notices a game another page has saved since, and not its own writes", () => {
+    const { fake, slot } = rig(OLD);
+    slot.read();
+    slot.settle(FINE);
+    expect(slot.changedElsewhere()).toBe(false);
+    slot.write("mine");
+    expect(slot.changedElsewhere()).toBe(false);
+
+    fake.values.set("sudoku.game", "theirs");
+
+    expect(slot.changedElsewhere()).toBe(true);
+  });
+
+  it("does not take its own setting aside of a bad save for another page's work", () => {
+    const { slot } = rig(OLD);
+    slot.read();
+    slot.settle({ migratedFrom: null, problem: "unreadable" });
+    expect(slot.changedElsewhere()).toBe(false);
   });
 
   it("refuses to write before the saved game has been checked", () => {

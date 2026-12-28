@@ -27,15 +27,42 @@ interface Press {
   readonly pointerId: number;
   readonly index: number;
   readonly box: Box;
+  /** Whether the finger was on its tile when it last reported. */
+  over: boolean;
 }
 
-/** Installs the listeners and returns the function that removes them. */
+/**
+ * Surfaces played with two thumbs. Presses are taken in the order the fingers
+ * landed: a press arriving on any of them first ends what is still held, as a
+ * lift where that finger was. A key held while the next cell is touched is
+ * meant for the cell that was selected when it was pressed.
+ */
+export class PressGroup {
+  private readonly held: { settle(): void }[] = [];
+
+  join(member: { settle(): void }): void {
+    this.held.push(member);
+  }
+
+  settle(): void {
+    for (const member of this.held) {
+      member.settle();
+    }
+  }
+}
+
+/**
+ * Installs the listeners and returns the function that removes them. Surfaces
+ * given the same group share their fingers; a surface alone is its own group.
+ */
 export function installSurface(
   surface: HTMLElement,
   indexAt: IndexAt,
   handlers: SurfaceHandlers,
+  group = new PressGroup(),
 ): () => void {
-  const tracker = new PressTracker(surface, indexAt, handlers);
+  const tracker = new PressTracker(surface, indexAt, handlers, group);
+  group.join(tracker);
   const listeners = [
     ["pointerdown", tracker.down],
     ["pointermove", tracker.move],
@@ -60,29 +87,41 @@ class PressTracker {
     private readonly surface: HTMLElement,
     private readonly indexAt: IndexAt,
     private readonly handlers: SurfaceHandlers,
+    private readonly group: PressGroup,
   ) {}
 
   readonly down = (event: PointerEvent): void => {
-    // A second finger never cancels the first (rule 6): it is not primary.
-    if (!event.isPrimary || (event.pointerType === "mouse" && event.button !== 0)) {
+    if (event.pointerType === "mouse" && event.button !== 0) {
       return;
-    }
-    // A new primary pointer while one is held means the old lift never came.
-    if (this.press !== null) {
-      this.handlers.onCancel?.(this.press.index);
     }
     const box = this.surface.getBoundingClientRect();
     const index = this.indexAt(event.clientX, event.clientY, box);
-    this.press = { pointerId: event.pointerId, index, box };
+    // A second finger on a tile already held is the same press, not another.
+    if (this.press?.index === index) {
+      return;
+    }
+    // It never cancels the first (rule 6): the first is finished, then this one starts.
+    this.group.settle();
+    this.press = { pointerId: event.pointerId, index, box, over: true };
     capture(this.surface, event.pointerId);
     this.handlers.onDown(index, event);
   };
 
   readonly move = (event: PointerEvent): void => {
     if (this.press?.pointerId === event.pointerId) {
-      this.handlers.onMove?.(this.press.index, this.isOver(event, this.press));
+      this.press.over = this.isOver(event, this.press);
+      this.handlers.onMove?.(this.press.index, this.press.over);
     }
   };
+
+  /** Ends the press that is held, if any, as a lift where the finger was. */
+  settle(): void {
+    const ended = this.press;
+    if (ended !== null) {
+      this.press = null;
+      this.handlers.onUp(ended.index, ended.over);
+    }
+  }
 
   readonly up = (event: PointerEvent): void => {
     const ended = this.end(event);

@@ -46,6 +46,23 @@ describe("createStore", () => {
     expect(store.state().mistakes).toBe(1);
   });
 
+  it("applies and saves nothing once another page has played on", () => {
+    const { core, seen } = fakeCore(Infinity);
+    const saved: string[] = [];
+    const store = createStore(core, initial, {
+      now: () => 0,
+      save: (json) => saved.push(json),
+      onFault: () => {},
+      stale: () => true,
+    });
+    const shown: unknown[] = [];
+    store.subscribe((state) => shown.push(state));
+
+    store.dispatch({ type: "erase" });
+
+    expect([seen, saved, shown, store.state()]).toEqual([[], [], [], initial.state]);
+  });
+
   it("keeps the last good state when the engine throws, and sends it nothing more", () => {
     const { core, seen } = fakeCore(2);
     const saved: string[] = [];

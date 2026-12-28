@@ -16,6 +16,7 @@ import { initCore, type Core } from "./core";
 import type { State } from "./generated/State";
 import { installGuards, installInput } from "./input/install";
 import { DEFAULT_SETTINGS, EMPTY_RECORDS, type Settings } from "./model";
+import { createNotice, type Notice } from "./notice";
 import { createPanel, installSecretTap, type Panel } from "./panel";
 import { createGameSlot, type GameSlot } from "./persistence/game-slot";
 import { createGuardedStorage, problemLine, type GuardedStorage } from "./persistence/guarded-storage";
@@ -28,6 +29,7 @@ import { formatClock, playedMs } from "./render/clock";
 import { applyTheme } from "./render/theme";
 import { createView, type View } from "./render/view";
 import { createScreens, type Screens } from "./screens/screens";
+import { WORDS } from "./screens/words";
 import { createStore, type Store } from "./store";
 import { timeToPaint } from "./touch/touch-layer";
 import { startUpdates } from "./update";
@@ -36,6 +38,7 @@ interface Ui {
   readonly root: HTMLElement;
   readonly view: View;
   readonly panel: Panel;
+  readonly notice: Notice;
 }
 
 function nothing(): void {}
@@ -55,7 +58,7 @@ async function start(): Promise<void> {
       guard(switches.guard);
     },
   });
-  const ui: Ui = { root, view, panel };
+  const ui: Ui = { root, view, panel, notice: createNotice(view.app) };
   const { storage, settings, slot, saved } = openSaved(ui);
   // Before the engine, so a deploy whose engine is broken can still be replaced.
   startUpdates();
@@ -71,10 +74,13 @@ async function start(): Promise<void> {
     return;
   }
   const session = openSession(store, storage, settings, ui);
-  wire(store, session, ui);
+  wire(store, session, ui, slot);
   guard(panel.switches().guard);
   // After every load, so time spent with the app closed is never counted.
   store.dispatch({ type: "wake" });
+  if (document.hidden) {
+    store.dispatch({ type: "suspend" });
+  }
 }
 
 /** The magnifier guard, switched from the panel. */
@@ -140,19 +146,41 @@ function openStore(core: Core, saved: string | null, slot: GameSlot, ui: Ui): St
   if (loaded.problem !== null) {
     ui.panel.log(`saved game not used: ${loaded.problem}`);
   }
-  if (slot.settle(loaded) === "needsUpdate") {
+  const outcome = slot.settle(loaded);
+  if (outcome === "needsUpdate") {
     showNeedsUpdate(ui.view, loaded.snapshot.state);
     return null;
+  }
+  if (outcome === "startedClean") {
+    ui.notice.show("aside", WORDS.savedGameSetAside);
   }
   return createStore(core, loaded.snapshot, {
     now: () => Date.now(),
     save: (json) => {
-      slot.write(json);
+      // She is told for as long as her game is not being kept.
+      if (slot.write(json)) {
+        ui.notice.clear("save");
+      } else {
+        ui.notice.show("save", WORDS.notSaving);
+      }
     },
     onFault: (error) => {
       showRecovery(ui.root, String(error));
     },
+    stale: () => reloadIfPlayedElsewhere(slot),
   });
+}
+
+/**
+ * Another page of the app has saved a game since this one last did. This page
+ * is behind, so it starts again from what is stored instead of writing over it.
+ */
+function reloadIfPlayedElsewhere(slot: GameSlot): boolean {
+  const behind = slot.changedElsewhere();
+  if (behind) {
+    location.reload();
+  }
+  return behind;
 }
 
 /**
@@ -210,16 +238,14 @@ function openSession(
     reload: () => {
       location.reload();
     },
-    unavailable: (level) => {
-      showRecovery(ui.root, `The ${level} puzzles could not be loaded.`);
-    },
+    hidden: () => document.hidden,
   });
   screens = createScreens(ui.view, session);
   session.show();
   return session;
 }
 
-function wire(store: Store, session: Session, { view, panel }: Ui): void {
+function wire(store: Store, session: Session, { view, panel, notice }: Ui, slot: GameSlot): void {
   installInput({
     view,
     state: store.state,
@@ -234,12 +260,17 @@ function wire(store: Store, session: Session, { view, panel }: Ui): void {
     view.clock.textContent = formatClock(playedMs(store.state(), Date.now()));
   };
   store.subscribe(showClock);
+  store.subscribe(({ phase }) => {
+    if (phase !== "none") {
+      notice.clear("aside");
+    }
+  });
   setInterval(showClock, 250);
   // iOS resumes a Home Screen app far more often than it launches one.
   document.addEventListener("visibilitychange", () => {
     if (document.hidden) {
       store.dispatch({ type: "suspend" });
-    } else if (!session.pageOpen()) {
+    } else if (!reloadIfPlayedElsewhere(slot) && !session.pageOpen()) {
       store.dispatch({ type: "wake" });
     }
   });

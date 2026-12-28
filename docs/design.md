@@ -494,7 +494,11 @@ or restart. Turned sideways, the app shows the same portrait layout centred; it
 does not reflow, and nothing depends on the manifest's orientation field.
 
 The end screens sit below the grid in place of the keys, so nothing covers it.
-An open page stops the clock with `Suspend`; closing it sends `Wake`. Every
+An open page stops the clock with `Suspend`; closing it sends `Wake`. Nothing
+else sends `Wake` while she plays: on a running clock it would drop the time since
+the last command. A game that starts while a page is open or the app is hidden
+starts with its clock stopped. A level whose puzzles cannot be loaded is said on a
+page over her game, which stays as it was. Every
 on-screen word of the screens is in `src/screens/words.ts`, and of a hint in
 `src/hints/words.ts`, so she can read them all. `dev/gallery.html` shows every screen from fixed data and is not in
 the build.
@@ -522,7 +526,11 @@ Each is checkable with the on-device panel (D25) or by eye.
    cell or key and clamped, so there are no dead gaps (D24).
 5. No double-tap zoom, no pinch zoom, no text selection, no text magnifier, no
    long-press menu, no tap highlight, no rubber-band scroll. The page never scrolls.
-6. A second finger never cancels the first.
+6. A second finger never cancels the first. Presses are taken in the order the
+   fingers landed, across the board and both key rows: a key still held when the
+   next finger lands is finished first, as a lift where it was, so a digit goes to
+   the cell that was selected when it was pressed. A second finger on a key already
+   held is the same press.
 7. Notes mode is unmistakable, and shown where her finger is: the selected cell's
    border changes with the mode, as do the digit keys and the Notes key. Her one
    lost life in the recording was a mode slip.
@@ -747,13 +755,20 @@ one note per idea, not in code comments. Comments say why, never what.
 - Records hold summaries only, never a finished game's full state. One surveyed
   app stored a state per finished game and hit the 5 MB limit after about 900 games.
 - Every storage call is wrapped: a refused write is shown on the panel, not lost
-  in silence.
+  in silence. While her game is not being saved, one line above the board says so.
+- A bad save that could not be copied aside stays where it is, and no new game is
+  written over it. A save that was set aside is said so, until she starts a game.
+- A page never writes over a game it did not last read or write. If another page
+  of the app has played on, this one reloads from storage, when it is shown again
+  or at its next command, whichever comes first.
+- Known gap: a win is saved in the game first and counted in the records second.
+  If the second write is refused, that win is not counted later.
 - Her records can be copied out as text from the menu.
 - Records that are damaged are copied to `sudoku.corrupt.records`, and whatever
   can be read is kept. Records and settings from a newer version are left
   untouched, like the game.
 - A key whose read was refused is not written over. She can play on, and the
-  panel says the game is not being saved.
+  line above the board says the game is not being saved.
 - The app asks the browser to keep its storage. WebKit's stated policy favours
   Home Screen web apps; the panel shows what her phone actually answered.
 

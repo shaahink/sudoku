@@ -15,48 +15,86 @@ export interface GameSlot {
   settle(report: LoadReport): LoadOutcome;
   /** False when the game was not stored. */
   write(json: string): boolean;
+  /** True when what is stored is not what this page last read or wrote: another page has played on. */
+  changedElsewhere(): boolean;
 }
 
 export function createGameSlot(storage: GuardedStorage): GameSlot {
-  let saved: string | null = null;
-  let readable = false;
-  let blocked: string | null = "the saved game has not been checked yet";
-
-  return {
-    read() {
-      const read = storage.read(GAME_KEY);
-      readable = read.ok;
-      saved = read.ok ? read.text : null;
-      return saved;
-    },
-    settle(report) {
-      const plan = planLoad(saved, report);
-      perform(plan.steps, storage);
-      if (plan.outcome === "needsUpdate") {
-        blocked = "the saved game is from a newer version";
-      } else {
-        // A game may be there that could not be read, so it is not replaced.
-        blocked = readable ? null : "the saved game could not be read";
-      }
-      return plan.outcome;
-    },
-    write(json) {
-      if (blocked !== null) {
-        storage.note("write", GAME_KEY, blocked);
-        return false;
-      }
-      return storage.write(GAME_KEY, json);
-    },
-  };
+  return new StoredGame(storage);
 }
 
-/** Stops at the first refusal, so a save that could not be copied is not removed. */
-function perform(steps: readonly StorageStep[], storage: GuardedStorage): void {
+class StoredGame implements GameSlot {
+  private saved: string | null = null;
+  /** The text this page last saw in storage or put there. */
+  private known: string | null = null;
+  private readable = false;
+  private blocked: string | null = "the saved game has not been checked yet";
+
+  constructor(private readonly storage: GuardedStorage) {}
+
+  read(): string | null {
+    const read = this.storage.read(GAME_KEY);
+    this.readable = read.ok;
+    this.saved = read.ok ? read.text : null;
+    this.known = this.saved;
+    return this.saved;
+  }
+
+  settle(report: LoadReport): LoadOutcome {
+    const plan = planLoad(this.saved, report);
+    const done = perform(plan.steps, this.storage);
+    this.blocked = blockAfter(plan.outcome, done, this.readable);
+    if (plan.outcome === "startedClean" && done) {
+      this.known = null;
+    }
+    return plan.outcome;
+  }
+
+  write(json: string): boolean {
+    if (this.blocked !== null) {
+      this.storage.note("write", GAME_KEY, this.blocked);
+      return false;
+    }
+    const stored = this.storage.write(GAME_KEY, json);
+    if (stored) {
+      this.known = json;
+    }
+    return stored;
+  }
+
+  changedElsewhere(): boolean {
+    if (!this.readable) {
+      return false;
+    }
+    const now = this.storage.read(GAME_KEY);
+    return now.ok && now.text !== this.known;
+  }
+}
+
+/** Why nothing may be written over what is stored, or null when a new game may be. */
+function blockAfter(outcome: LoadOutcome, done: boolean, readable: boolean): string | null {
+  if (outcome === "needsUpdate") {
+    return "the saved game is from a newer version";
+  }
+  // The bad save is still where it was, and the next write would be the end of it.
+  if (outcome === "startedClean" && !done) {
+    return "the saved game could not be set aside";
+  }
+  // A game may be there that could not be read, so it is not replaced.
+  return readable ? null : "the saved game could not be read";
+}
+
+/**
+ * Stops at the first refusal, so a save that could not be copied is not
+ * removed. False when a step was refused.
+ */
+function perform(steps: readonly StorageStep[], storage: GuardedStorage): boolean {
   for (const step of steps) {
     const done =
       step.do === "write" ? storage.write(step.key, step.text) : storage.remove(step.key);
     if (!done) {
-      return;
+      return false;
     }
   }
+  return true;
 }

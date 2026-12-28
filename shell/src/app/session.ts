@@ -30,8 +30,8 @@ export interface SessionDeps {
   applyTheme(choice: ThemeChoice): void;
   copy(text: string): Promise<void>;
   reload(): void;
-  /** A level's puzzles could not be loaded. */
-  unavailable(level: LevelId): void;
+  /** Whether the app is in the background. The clock never runs there. */
+  hidden(): boolean;
 }
 
 export interface Session {
@@ -58,6 +58,7 @@ export function createSession(deps: SessionDeps): Session {
 class LiveSession implements Session {
   private overlay: Overlay | null = null;
   private before: State;
+  private starting = false;
   private readonly hintPosition = createHintPosition();
 
   constructor(private readonly deps: SessionDeps) {
@@ -71,11 +72,25 @@ class LiveSession implements Session {
   }
 
   request(request: ScreenRequest): void {
+    const wasOpen = this.overlay !== null;
     this.overlay = overlayAfter(this.overlay, request);
     this.carryOut(request);
-    // An open page stops the clock, and is not her pause.
-    this.deps.store.dispatch({ type: this.overlay === null ? "wake" : "suspend" });
+    this.clockFollows(wasOpen);
     this.show();
+  }
+
+  /**
+   * An open page stops the clock, and is not her pause. Only a page opening or
+   * closing touches it: `wake` on a running clock would drop the time since
+   * the last command.
+   */
+  private clockFollows(wasOpen: boolean): void {
+    const open = this.overlay !== null;
+    if (open && !wasOpen) {
+      this.deps.store.dispatch({ type: "suspend" });
+    } else if (wasOpen && !open && !this.deps.hidden()) {
+      this.deps.store.dispatch({ type: "wake" });
+    }
   }
 
   pageOpen(): boolean {
@@ -127,15 +142,23 @@ class LiveSession implements Session {
     }
   }
 
+  /** One start at a time: a second tap while the puzzles load would use up a second puzzle. */
   private async begin(level: LevelId): Promise<void> {
-    const result = await this.deps.games.start(level);
-    if (result === "runOut") {
-      this.overlay = { kind: "noPuzzlesLeft", level };
-      this.deps.store.dispatch({ type: "suspend" });
-      this.show();
-    } else if (result === "unavailable") {
-      this.deps.unavailable(level);
+    if (this.starting) {
+      return;
     }
+    this.starting = true;
+    const result = await this.deps.games.start(level);
+    this.starting = false;
+    if (result !== "started") {
+      const wasOpen = this.overlay !== null;
+      this.overlay = { kind: "noPuzzlesLeft", level, why: result };
+      this.clockFollows(wasOpen);
+    } else if (this.overlay !== null || this.deps.hidden()) {
+      // She opened a page, or left, while the puzzles loaded: the new game waits for her.
+      this.deps.store.dispatch({ type: "suspend" });
+    }
+    this.show();
   }
 
   private async copyRecords(): Promise<void> {

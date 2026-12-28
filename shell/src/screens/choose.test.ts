@@ -179,9 +179,15 @@ describe("the other pages", () => {
   });
 
   it("no puzzles left: names the level and offers only the other one", () => {
-    const page = shown(sampleInput(NO_GAME, { kind: "noPuzzlesLeft", level: "extreme" }));
+    const page = shown(sampleInput(NO_GAME, { kind: "noPuzzlesLeft", level: "extreme", why: "runOut" }));
     expect(page.title).toBe("No Extreme puzzles left");
     expect(requests(page)).toEqual([{ type: "newGame", level: "master" }]);
+  });
+
+  it("puzzles not loaded: says nothing has changed and offers the same level again", () => {
+    const page = shown(sampleInput(midGame(), { kind: "noPuzzlesLeft", level: "extreme", why: "unavailable" }));
+    expect(page.title).toBe("The Extreme puzzles could not be loaded");
+    expect(requests(page)).toEqual([{ type: "newGame", level: "extreme" }, { type: "close" }]);
   });
 
   it("needs updating: a reload is the only thing offered, so nothing overwrites the save", () => {

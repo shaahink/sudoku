@@ -1,8 +1,17 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { SAMPLE_RECORDS } from "../dev/samples";
 import { EMPTY_RECORDS } from "../model";
 import { overlayAfter, type Overlay } from "./contract";
-import { bestTime, hintsLeft, levelName, mistakesCount, recordsText } from "./words";
+import {
+  bestTime,
+  hintsLeft,
+  HINTS_PER_GAME,
+  levelName,
+  MISTAKES_ALLOWED,
+  mistakesCount,
+  recordsText,
+} from "./words";
 
 describe("the text for numbers", () => {
   it("counts mistakes out of three and hints down from three", () => {
@@ -19,6 +28,14 @@ describe("the text for numbers", () => {
   it("names a level, and falls back to the stored id", () => {
     expect(levelName("extreme")).toBe("Extreme");
     expect(levelName("level-9")).toBe("level-9");
+  });
+});
+
+describe("the limits", () => {
+  it("are the reducer's: the words would otherwise count to a number the game does not use", () => {
+    const rules = readFileSync(new URL("../../../crates/game/src/state.rs", import.meta.url), "utf8");
+    const limit = (name: string): number => Number(new RegExp(`${name}: u8 = (\\d+);`).exec(rules)?.[1]);
+    expect([MISTAKES_ALLOWED, HINTS_PER_GAME]).toEqual([limit("MISTAKE_LIMIT"), limit("HINT_LIMIT")]);
   });
 });
 

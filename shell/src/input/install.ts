@@ -4,7 +4,12 @@ import type { Action } from "../generated/Action";
 import type { State } from "../generated/State";
 import type { View } from "../render/view";
 import { cellIndexAt, keyIndexAt } from "../touch/grid-hit";
-import { guardMagnifier, installSurface } from "../touch/touch-layer";
+import {
+  guardMagnifier,
+  installSurface,
+  PressGroup,
+  type SurfaceHandlers,
+} from "../touch/touch-layer";
 import { actionFor, commits, type EntryOptions, type KeyRow } from "./entry";
 
 export interface InputDeps {
@@ -18,7 +23,13 @@ export interface InputDeps {
 
 /** Returns the function that removes every listener. */
 export function installInput(deps: InputDeps): () => void {
-  const removers = [installBoard(deps), installKeys(deps, "tools", 4), installKeys(deps, "digits", 9)];
+  // One group, so two thumbs on the board and the keys are taken in the order they landed.
+  const fingers = new PressGroup();
+  const removers = [
+    installBoard(deps, fingers),
+    installKeys(deps, fingers, { row: "tools", count: 4 }),
+    installKeys(deps, fingers, { row: "digits", count: 9 }),
+  ];
   return () => {
     removers.forEach((remove) => {
       remove();
@@ -27,24 +38,30 @@ export function installInput(deps: InputDeps): () => void {
 }
 
 /** Selecting a cell acts at finger-down (rule 2). */
-function installBoard(deps: InputDeps): () => void {
-  return installSurface(deps.view.board, cellIndexAt, {
-    onDown(index, event) {
+function installBoard(deps: InputDeps, fingers: PressGroup): () => void {
+  const handlers = {
+    onDown(index: number, event: PointerEvent) {
       deps.onPress(event);
       deps.dispatch({ type: "selectCell", cell: index });
     },
     onUp() {},
-  });
+  };
+  return installSurface(deps.view.board, cellIndexAt, handlers, fingers);
 }
 
-function installKeys(deps: InputDeps, row: KeyRow, count: number): () => void {
+interface Keys {
+  readonly row: KeyRow;
+  readonly count: number;
+}
+
+function installKeys(deps: InputDeps, fingers: PressGroup, { row, count }: Keys): () => void {
   const fire = (index: number): void => {
     const action = actionFor(row, index, deps.state().notesMode);
     if (action !== null) {
       deps.dispatch(action);
     }
   };
-  return installSurface(deps.view[row], (x, _y, box) => keyIndexAt(x, box, count), {
+  const handlers: SurfaceHandlers = {
     onDown(index, event) {
       deps.onPress(event);
       deps.view.setPressed(row, index, true);
@@ -67,7 +84,8 @@ function installKeys(deps: InputDeps, row: KeyRow, count: number): () => void {
     onCancel(index) {
       deps.view.setPressed(row, index, false);
     },
-  });
+  };
+  return installSurface(deps.view[row], (x, _y, box) => keyIndexAt(x, box, count), handlers, fingers);
 }
 
 /** The magnifier guard on all three surfaces. Returns the function that removes it. */

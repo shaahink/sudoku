@@ -165,7 +165,12 @@ export const SAMPLES: Readonly<Record<string, ScreenInput>> = {
   "first-run": sampleInput(NO_GAME),
   "confirm-restart": sampleInput(midGame(), { kind: "confirmRestart" }),
   records: sampleInput(midGame(), { kind: "records" }),
-  "no-puzzles-left": sampleInput(midGame(), { kind: "noPuzzlesLeft", level: "master" }),
+  "no-puzzles-left": sampleInput(midGame(), { kind: "noPuzzlesLeft", level: "master", why: "runOut" }),
+  "puzzles-not-loaded": sampleInput(midGame(), {
+    kind: "noPuzzlesLeft",
+    level: "extreme",
+    why: "unavailable",
+  }),
   "needs-update": sampleInput(NO_GAME, { kind: "needsUpdate" }),
   "hint-hidden-single": hintInput("hiddenSingle"),
   "hint-naked-single": hintInput("nakedSingle"),

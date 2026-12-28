@@ -29,7 +29,10 @@ class Rig {
   readonly settings = kept<Settings>(DEFAULT_SETTINGS);
   readonly records = kept<Records>(EMPTY_RECORDS);
   readonly restarts: number[] = [];
-  readonly unavailable: LevelId[] = [];
+  readonly starts: LevelId[] = [];
+  isHidden = false;
+  /** When set, a start waits for this instead of ending at once. */
+  loading: Promise<void> | null = null;
   state: State = GAME;
   result: StartResult = "started";
   copyFails = false;
@@ -51,7 +54,11 @@ class Rig {
       settings: this.settings,
       records: this.records,
       games: {
-        start: () => Promise.resolve(this.result),
+        start: async (level) => {
+          this.starts.push(level);
+          await this.loading;
+          return this.result;
+        },
         restart: () => {
           this.restarts.push(1);
         },
@@ -70,9 +77,7 @@ class Rig {
       reload: () => {
         this.reloads += 1;
       },
-      unavailable: (level) => {
-        this.unavailable.push(level);
-      },
+      hidden: () => this.isHidden,
     });
   }
 
@@ -122,7 +127,7 @@ describe("pages and the clock", () => {
     expect(rig.settings.current()).toEqual({ ...DEFAULT_SETTINGS, mistakesOn: false, hintsOn: false, theme: "light" });
     expect(rig.themes).toEqual(["light"]);
     expect(session.pageOpen()).toBe(true);
-    expect(rig.sent).toEqual(["suspend", "suspend", "suspend", "suspend"]);
+    expect(rig.sent).toEqual(["suspend"]);
   });
 
   it("sends her pause and resume to the game", () => {
@@ -132,7 +137,7 @@ describe("pages and the clock", () => {
     session.request({ type: "pause" });
     session.request({ type: "resume" });
 
-    expect(rig.sent).toEqual(["pause", "wake", "resume", "wake"]);
+    expect(rig.sent).toEqual(["pause", "resume"]);
   });
 });
 
@@ -156,11 +161,11 @@ describe("new game and restart", () => {
     session.request({ type: "newGame", level: "extreme" });
     await settled();
 
-    expect(rig.last()?.overlay).toEqual({ kind: "noPuzzlesLeft", level: "extreme" });
-    expect(rig.sent.at(-1)).toBe("suspend");
+    expect(rig.last()?.overlay).toEqual({ kind: "noPuzzlesLeft", level: "extreme", why: "runOut" });
+    expect(rig.sent).toEqual(["suspend"]);
   });
 
-  it("reports a level whose puzzles cannot be loaded", async () => {
+  it("says so over the game, with the clock stopped, when a level's puzzles cannot be loaded", async () => {
     const rig = new Rig();
     rig.result = "unavailable";
     const session = rig.open();
@@ -168,7 +173,47 @@ describe("new game and restart", () => {
     session.request({ type: "newGame", level: "master" });
     await settled();
 
-    expect(rig.unavailable).toEqual(["master"]);
+    expect(rig.last()?.overlay).toEqual({ kind: "noPuzzlesLeft", level: "master", why: "unavailable" });
+    expect(rig.sent).toEqual(["suspend"]);
+  });
+
+  it("starts one game when she taps twice while the puzzles load", async () => {
+    const rig = new Rig();
+    const { promise, resolve: loaded } = Promise.withResolvers<void>();
+    rig.loading = promise;
+    const session = rig.open();
+
+    session.request({ type: "newGame", level: "master" });
+    session.request({ type: "newGame", level: "master" });
+    loaded();
+    await settled();
+
+    expect(rig.starts).toEqual(["master"]);
+  });
+
+  it("keeps a new game's clock stopped when she opened the menu while the puzzles loaded", async () => {
+    const rig = new Rig();
+    const { promise, resolve: loaded } = Promise.withResolvers<void>();
+    rig.loading = promise;
+    const session = rig.open();
+
+    session.request({ type: "newGame", level: "master" });
+    session.request({ type: "open", overlay: { kind: "menu" } });
+    loaded();
+    await settled();
+
+    expect(rig.sent).toEqual(["suspend", "suspend"]);
+  });
+
+  it("does not start the clock when a page closes while the app is in the background", () => {
+    const rig = new Rig();
+    const session = rig.open();
+    session.request({ type: "open", overlay: { kind: "menu" } });
+    rig.isHidden = true;
+
+    session.request({ type: "close" });
+
+    expect(rig.sent).toEqual(["suspend"]);
   });
 });
 
@@ -203,7 +248,7 @@ describe("a hint on show", () => {
   const step = { technique: "nakedSingle" } as unknown as import("../generated/Step").Step;
   const WITH_HINT = { ...GAME, hint: { kind: "chain", steps: [step, step, step] } } as State;
 
-  it("moves between the steps of a chain without sending the game anything but the clock", () => {
+  it("moves between the steps of a chain without sending the game anything, so no time is dropped", () => {
     const rig = new Rig();
     const session = rig.open();
     rig.becomes(WITH_HINT);
@@ -212,7 +257,7 @@ describe("a hint on show", () => {
 
     expect(rig.painted.at(-1)).toBe(2);
     expect(rig.last()?.hintStep).toBe(2);
-    expect(rig.sent).toEqual(["wake"]);
+    expect(rig.sent).toEqual([]);
   });
 
   it("starts a new hint at its first step", () => {
@@ -230,7 +275,7 @@ describe("a hint on show", () => {
   it("sends her dismissal to the game", () => {
     const rig = new Rig();
     rig.open().request({ type: "dismissHint" });
-    expect(rig.sent).toEqual(["dismissHint", "wake"]);
+    expect(rig.sent).toEqual(["dismissHint"]);
   });
 });
 

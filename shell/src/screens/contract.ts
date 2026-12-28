@@ -13,7 +13,8 @@ export type Overlay =
   | { readonly kind: "newGame" }
   | { readonly kind: "confirmRestart" }
   | { readonly kind: "records" }
-  | { readonly kind: "noPuzzlesLeft"; readonly level: LevelId }
+  /** No game of this level can start: every puzzle is used, or its file could not be loaded. */
+  | { readonly kind: "noPuzzlesLeft"; readonly level: LevelId; readonly why: "runOut" | "unavailable" }
   /** The saved game is from a newer version. Nothing may be played or saved over it. */
   | { readonly kind: "needsUpdate" };
 
@@ -35,7 +36,7 @@ export type ScreenRequest =
   | { readonly type: "restart" }
   | { readonly type: "pause" }
   | { readonly type: "resume" }
-  /** Show another step of the hint, from 0. Nothing is sent to the engine. */
+  /** Show another step of the hint, from 0. Nothing is sent to the engine, the clock included. */
   | { readonly type: "hintStep"; readonly step: number }
   | { readonly type: "dismissHint" }
   | { readonly type: "setTheme"; readonly theme: ThemeChoice }

@@ -11,9 +11,6 @@ export interface EntryOptions {
   readonly commitOn: "down" | "up";
 }
 
-/** Lift, as the iOS keyboard does: sliding off a key before lifting cancels it. */
-export const DEFAULT_ENTRY: EntryOptions = { commitOn: "up" };
-
 export type KeyRow = "tools" | "digits";
 
 const TOOL_ACTIONS: readonly Action[] = [

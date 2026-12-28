@@ -57,6 +57,10 @@ export const WORDS = {
     "Your saved game was made by a newer version of this app. It is safe and has not been changed.",
   needsUpdateAction: "Reload the app while you are online to get the newer version.",
   reload: "Reload",
+  tryAgain: "Try again",
+
+  notSaving: "This game is not being saved. The phone would not store it.",
+  savedGameSetAside: "The saved game could not be read. It has been set aside.",
 } as const;
 
 export const THEME_NAMES: Readonly<Record<ThemeChoice, string>> = {
@@ -92,6 +96,14 @@ export function bestAt(level: LevelId): string {
 
 export function noPuzzlesLeftTitle(level: LevelId): string {
   return `No ${LEVEL_NAMES[level]} puzzles left`;
+}
+
+export function puzzlesNotLoadedTitle(level: LevelId): string {
+  return `The ${LEVEL_NAMES[level]} puzzles could not be loaded`;
+}
+
+export function puzzlesNotLoadedDetail(): string {
+  return "Nothing has changed. This needs a connection the first time; after that the puzzles are kept on the phone.";
 }
 
 export function noPuzzlesLeftDetail(level: LevelId): string {

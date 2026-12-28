@@ -3,7 +3,15 @@
 import { LEVELS } from "../model";
 import type { ScreenInput } from "./contract";
 import { button, mainButton, small, text, TO_MENU, type Item, type Screen } from "./screen";
-import { newGameAt, noPuzzlesLeftDetail, noPuzzlesLeftTitle, version, WORDS } from "./words";
+import {
+  newGameAt,
+  noPuzzlesLeftDetail,
+  noPuzzlesLeftTitle,
+  puzzlesNotLoadedDetail,
+  puzzlesNotLoadedTitle,
+  version,
+  WORDS,
+} from "./words";
 
 export function newGame({ state }: ScreenInput): Screen {
   const inPlay = state.phase === "playing" || state.phase === "paused";
@@ -33,17 +41,34 @@ export function confirmRestart(): Screen {
   };
 }
 
+/** Every puzzle of a level is used, or its file could not be loaded. Her game stays under it. */
 export function noPuzzlesLeft({ overlay }: ScreenInput): Screen {
-  const ran = overlay?.kind === "noPuzzlesLeft" ? overlay.level : null;
-  const others = LEVELS.filter((level) => level !== ran);
+  if (overlay?.kind !== "noPuzzlesLeft") {
+    return { id: "noPuzzlesLeft", place: "page", title: "", corner: TO_MENU, items: [] };
+  }
+  const { level, why } = overlay;
+  if (why === "unavailable") {
+    return {
+      id: "noPuzzlesLeft",
+      place: "page",
+      title: puzzlesNotLoadedTitle(level),
+      corner: TO_MENU,
+      items: [
+        text(puzzlesNotLoadedDetail()),
+        mainButton(WORDS.tryAgain, { type: "newGame", level }),
+        button(WORDS.cancel, { type: "close" }),
+      ],
+    };
+  }
+  const others = LEVELS.filter((other) => other !== level);
   return {
     id: "noPuzzlesLeft",
     place: "page",
-    title: ran === null ? "" : noPuzzlesLeftTitle(ran),
+    title: noPuzzlesLeftTitle(level),
     corner: TO_MENU,
     items: [
-      ...(ran === null ? [] : [text(noPuzzlesLeftDetail(ran))]),
-      ...others.map((level): Item => mainButton(newGameAt(level), { type: "newGame", level })),
+      text(noPuzzlesLeftDetail(level)),
+      ...others.map((other): Item => mainButton(newGameAt(other), { type: "newGame", level: other })),
     ],
   };
 }
