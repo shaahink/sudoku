@@ -1,0 +1,70 @@
+{
+  "grader": {
+    "version": "8643e5d88c8e61c3",
+    "ladder": [
+      "hiddenSingle",
+      "nakedSingle",
+      "pointing",
+      "claiming",
+      "nakedPair",
+      "hiddenPair"
+    ]
+  },
+  "source": {
+    "repository": "https://github.com/grantm/sudoku-exchange-puzzle-bank",
+    "commit": "d8c8ebaee0c08c412cfba96af1923dfa61c83317",
+    "file": "hard.txt",
+    "fingerprint": "76fa93f2175b3d6d"
+  },
+  "settings": {
+    "keep": 500,
+    "skipSymmetric": true,
+    "levels": [
+      {
+        "id": "master",
+        "hardest": [
+          "nakedPair",
+          "hiddenPair"
+        ],
+        "minSkillSteps": 1,
+        "maxSkillSteps": 2,
+        "published": [
+          "3.0",
+          "3.4"
+        ]
+      },
+      {
+        "id": "extreme",
+        "hardest": [
+          "nakedPair",
+          "hiddenPair"
+        ],
+        "minSkillSteps": 3,
+        "maxSkillSteps": 5,
+        "published": [
+          "3.0",
+          "3.4"
+        ]
+      }
+    ]
+  },
+  "read": 321592,
+  "malformed": 0,
+  "notUnique": 0,
+  "levels": [
+    {
+      "id": "master",
+      "graded": 11154,
+      "otherRating": 3567,
+      "symmetric": 4539,
+      "shipped": 500
+    },
+    {
+      "id": "extreme",
+      "graded": 29959,
+      "otherRating": 8722,
+      "symmetric": 13208,
+      "shipped": 500
+    }
+  ]
+}

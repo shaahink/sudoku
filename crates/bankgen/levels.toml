@@ -1,0 +1,30 @@
+# The level table (design.md §4, D16 and D40). To tune a level, edit it here and
+# run `cargo run --release -p bankgen` from the root of the workspace.
+#
+# This is a small part of TOML: whole numbers, true or false, and lists on one
+# line. `src/levels_file.rs` reads it and refuses anything it does not know.
+
+# How many puzzles each level ships: the first ones in the source's order.
+keep = 500
+
+# Leave out puzzles whose clues are laid out with 180-degree symmetry. Neither
+# of her two measured puzzles has it; about 62 per cent of the bank does.
+skip_symmetric = true
+
+# hardest           what the hardest step may be, by the engine's technique names
+# min_skill_steps   steps that are not singles, both ends included;
+# max_skill_steps   leave either out for no limit
+# published         ratings the bank may give the puzzle, on Sukaku Explainer's
+#                   original scale. A cross-check, not the definition.
+
+[master]
+hardest = ["nakedPair", "hiddenPair"]
+min_skill_steps = 1
+max_skill_steps = 2
+published = [3.0, 3.4]
+
+[extreme]
+hardest = ["nakedPair", "hiddenPair"]
+min_skill_steps = 3
+max_skill_steps = 5
+published = [3.0, 3.4]
