@@ -38,9 +38,27 @@ Gathered 28 Dec 2026. Findings to inform decisions that have not been made yet.
 | Native app, free Apple ID | Free | 7 days per install | Must be rebuilt and reinstalled weekly |
 | Native app, Apple Developer Program | USD 99 a year | TestFlight builds 90 days; ad hoc installs longer | Needs a Mac or a cloud build service |
 
-Since iOS 17 a Home Screen web app has the same storage origin and quota as the
-site in Safari, and storage in persistent mode can be excluded from eviction
-(WebKit). An in-progress game must survive either way, so save state deserves care.
+Since iOS 17 a Home Screen web app gets the same storage quota as the site in
+Safari, but the two do not share data: what she saves in the installed app is not
+visible in the browser tab, and the reverse. Storage in persistent mode can be
+excluded from eviction, and WebKit's policy favours Home Screen web apps when
+deciding whether to grant it. An in-progress game must survive either way, so save
+state deserves care.
+
+## Corrections from the cold review (28 Dec 2026)
+
+- **The `sudoku` crate is AGPL-3.0** (confirmed on crates.io, last updated Dec
+  2023). Read it for ideas; never depend on it. `rustoku-lib` is MIT and was
+  updated Oct 2026.
+- **Haptics.** iOS Safari has no vibration API. The hidden-switch workaround is
+  reported patched in iOS 26.5 by a community source. Treated as unavailable.
+- **Playwright's WebKit is a weak stand-in for iOS Safari**: its tap sends touch
+  events, service workers are documented as Chromium-only, and it cannot show
+  double-tap zoom, rubber-banding, Home Screen mode or safe areas.
+- **Updates.** A service worker checks for a new version on navigation, and iOS
+  usually resumes an installed app instead of launching it, so stale installed
+  apps are a long-standing complaint. The app has to ask for the check itself.
+- **Leptos** is at 0.8 with 0.9 in release candidate.
 
 ## Sources
 

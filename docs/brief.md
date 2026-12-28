@@ -53,9 +53,22 @@ can be. No ads. Tailored to what she asked for.
    animation when a row, column or box is finished. Proposed: nothing, or a single
    quiet flash. Her choice.
 5. **Notes-mode slips.** Her one lost life in the recordings was a note typed while
-   notes mode was off (see `reference-app.md`). Options to offer: a stronger visual
-   difference between the two modes; or a long press on a digit to enter the other
-   kind without switching mode. She may want neither.
+   notes mode was off (see `reference-app.md`). Options to offer, and she may want
+   none of them:
+   - a stronger visual difference between the two modes;
+   - a long press on a digit to enter the other kind without switching mode;
+   - digit-first entry: pick a digit once, then tap each cell that takes it;
+   - two digit rows, one for answers and one for notes, so there is no mode at all
+     (this goes against her "single row").
+6. **What a hint shows.** Proposed: the next digit that can be placed, where, and
+   the reasoning that gets there. The alternative is to name the technique and the
+   area and leave the digit to her.
+7. **After three mistakes:** the same puzzle again, a new one, or a choice?
+8. **Does a digit register when her finger lands or when it lifts?** Lifting lets
+   her slide off a wrong key. She tries both in the first test page and picks.
+9. **Were the force-quits in the recording to escape the ads?**
+10. **Ten untouched starting grids per level**, as screenshots, so the levels are
+    not tuned on one sample each.
 
 ## Consequences already accepted
 

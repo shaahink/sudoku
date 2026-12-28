@@ -1,6 +1,8 @@
 # Design
 
-Draft 1, 28 Dec 2026. Read `brief.md` first; this document is how the brief gets built.
+Draft 2, 28 Dec 2026. Draft 1 went to a cold reviewer the same day; §11 records
+what changed and what was turned down. Read `brief.md` first; this document is how
+the brief gets built.
 
 Every decision has a number and a status, the same convention as the backgammon
 project:
@@ -13,13 +15,12 @@ project:
 ## 1. What matters, in order
 
 1. **The game space.** The puzzle owns the screen. Nothing is on it that she did not ask for.
-2. **Touch.** Every tap lands, shows, and is acted on at finger-down. This is the
-   part a web app usually gets wrong, so it is designed and tested, not hoped for.
+2. **Touch.** Every tap lands, shows and is acted on without a felt delay. This is
+   the part a web app usually gets wrong, so it is measured on her phone, not hoped for.
 3. **Faff-free.** No lobby, no ads, no overlays over the grid, no waiting. Opening
    the app shows the game she left.
-4. **Quiet rewards.** Something to come back to (her times, her record) that never
-   interrupts a game. See D30.
-5. **Swappable parts.** One user and an MVP, but built so the UI shell, the puzzle
+4. **Quiet rewards.** Her call (D30).
+5. **Swappable parts.** One user and an MVP, but built so the shell, the puzzle
    source and the storage can each be replaced without touching the others.
 
 MVP mindset: one user, one phone, one orientation. No accounts, no server, no
@@ -36,26 +37,33 @@ analytics, no settings she did not ask for, no tablet or desktop layout.
 | D5 | Built in ordinary sessions, without Conductor | LOCKED |
 | D6 | Feedback through a Telegram group with her as observer | LOCKED |
 | D7 | Its own game: own name, look and puzzles | LOCKED |
-| D10 | A Cargo workspace of four crates: `engine`, `game`, `app`, `bankgen` (§3) | PROPOSED |
-| D11 | The UI is Leptos, client-side rendered, built with Trunk | PROPOSED |
-| D12 | The UI is ordinary page elements and CSS. No canvas, no game engine | PROPOSED |
-| D13 | The game is a pure reducer: `apply(state, command) -> state`. The shell owns time, storage and the screen | PROPOSED |
-| D14 | The engine returns hints as structured steps; the words are written in the shell | PROPOSED |
+| D10 | A Cargo workspace: `engine`, `game`, `bankgen`, plus the shell (§3) | PROPOSED |
+| D11 | **What the shell is written in.** Strawman: TypeScript over the Rust core. Alternative: Rust with `web-sys` and no framework. Leptos is no longer the default (§3) | OPEN (owner) |
+| D12 | The screen is ordinary page elements and CSS. No canvas, no game engine | PROPOSED |
+| D13 | The game is a pure reducer: `apply(state, command) -> state`. The shell owns time, storage, puzzle choice and the screen | PROPOSED |
+| D14 | A hint is the next placement plus the reasoning that justifies it, returned as structured data. The words are written in the shell | PROPOSED |
 | D15 | Puzzles ship as a pre-graded bank made on the owner's machine by `bankgen`. Nothing is generated on the phone | PROPOSED |
 | D16 | A level is data (allowed techniques, floor, ceiling), not code | PROPOSED |
 | D17 | A level exists in the app only once the engine can explain every step its puzzles need | PROPOSED |
-| D18 | Saved state is one versioned JSON document in `localStorage`, written after every command | PROPOSED |
-| D19 | A new version takes over only at launch, never during a game | PROPOSED |
+| D18 | Saved state is a versioned snapshot in `localStorage`, in three separate keys: the game in progress, her records, her settings | PROPOSED |
+| D19 | The app checks for a new version each time it comes to the front. A waiting version is applied before she touches anything, never mid-game | PROPOSED |
 | D20 | The build runs on the owner's machine or in CI and the finished files are deployed. Vercel does not compile Rust | PROPOSED |
 | D21 | One gate script, `tools/gates.ps1`, is the verdict. Warnings are errors (§7) | PROPOSED |
 | D22 | Portrait iPhone only. Layout is sized from the safe area, with no page scroll | PROPOSED |
-| D23 | Input acts on finger-down. No gesture is required anywhere; there is no dragging | PROPOSED |
+| D23 | A press shows at finger-down. Selecting a cell acts at finger-down. Whether a digit commits at finger-down or at lift is settled by the spike (§9) | OPEN (device test, then hers) |
+| D24 | One pointer listener per surface, with the cell or key worked out from the touch position | PROPOSED |
+| D25 | A hidden on-device panel shows touch-to-paint time, recent events, the version and whether storage is persisted | PROPOSED |
 | D30 | Rewards: a finish screen with her time and her best for that level, and a small record page. Nothing appears mid-game | OPEN (hers) |
-| D31 | A long press on a digit enters the other kind (note in answer mode, answer in notes mode) | OPEN (hers) |
-| D32 | "Digit lock": tap a digit with no cell selected and it stays armed, so each cell tap pencils that digit | OPEN (hers) |
-| D33 | Haptic tick on entry, using the hidden-switch workaround | OPEN (device test) |
+| D31 | A long press on a digit enters the other kind. Only possible if digits commit at lift | OPEN (hers) |
+| D32 | Digit-first entry: tap a digit with no cell selected and it stays armed, so each cell tap pencils or places it. Matches how she played in the recording | OPEN (hers) |
 | D34 | Completed line: no overlay; at most one short flash of that line | OPEN (hers) |
 | D35 | Name | OPEN |
+| D36 | Two digit rows, one for answers and one for notes, so there is no mode to slip on. Conflicts with her "single row" | OPEN (hers) |
+| D37 | Pause hides the grid | PROPOSED |
+| D38 | After three mistakes she may retry the same puzzle or take a new one | OPEN (hers) |
+
+Dropped: **D33, haptics.** iOS Safari has no vibration API and the hidden-switch
+workaround is reported patched in iOS 26.5. Revisit only if iOS ships a supported way.
 
 ## 3. Architecture
 
@@ -65,37 +73,50 @@ crates/
              Pure. No I/O, no clock, no randomness it does not receive, no web types.
   game/      One sitting. State, commands, the reducer, settings, undo, mistakes, timer maths.
              Depends on engine and serde. Still pure.
-  app/       The web shell. Leptos views, pointer handling, themes, and the adapters
-             for storage, clock, haptics and the puzzle bank.
   bankgen/   A command-line tool. Generates, grades and writes the puzzle bank.
              Depends on engine. Never shipped to the phone.
+shell/       What she touches. Views, pointer handling, themes, storage, the service
+             worker, the puzzle bank loader. Depends on game. See D11.
 ```
 
-**The dependency rule:** `engine` ← `game` ← `app`, and `engine` ← `bankgen`.
+**The dependency rule:** `engine` ← `game` ← shell, and `engine` ← `bankgen`.
 Nothing points the other way, and neither `engine` nor `game` may have a web or
-browser crate anywhere in its dependency tree. Cargo enforces the direction; a gate
-enforces the "no web crate" part (§7).
+browser crate in its dependency tree. Cargo enforces the direction; a gate enforces
+the "no web crate" part (§7).
 
-**Why this split earns its keep for one user:**
+**Why the split earns its keep for one user:**
 
-- Touch is the stated risk. If Leptos fights it, `app` is rewritten against the same
-  `game` API and nothing else moves.
+- Touch is the stated risk. The shell can be rewritten against the same `game` API
+  and nothing else moves.
 - `engine` and `game` are tested natively in milliseconds, with no browser.
-- `bankgen` reuses the exact grader the app's hints use, so a shipped puzzle cannot
-  need a step the app cannot explain.
+- `bankgen` reuses the exact grader the hints use, so a shipped puzzle cannot need
+  a step the app cannot explain.
 
-**The seams (the Rust form of "depend on abstractions"):**
+### D11: the shell
 
-| Seam | Trait or type | First implementation | Could become |
+The screen is about a hundred elements whose structure never changes. That is a
+poor fit for a reactive framework and an easy fit for "build it once, then
+`render(state)`".
+
+| Option | What it is | For | Against |
 | --- | --- | --- | --- |
-| Where puzzles come from | `PuzzleSource` | Bundled bank file | On-device generator |
-| Where state is kept | `GameStore` | `localStorage` | IndexedDB, a sync service |
-| What time it is | `Clock` | Browser clock | A fake in tests |
-| Physical feedback | `Haptics` | Hidden-switch workaround, or nothing | Whatever iOS allows next |
-| How a step is worded | `explain(step) -> text` in `app` | English | Another language, another tone |
+| **A. TypeScript shell** (strawman) | `engine` and `game` compile to WebAssembly and export one `apply`. A few hundred lines of TypeScript own the page, the pointer events and the service worker | Every iOS touch workaround is documented in this language. The saved game can paint before WebAssembly has loaded. The service worker is JavaScript in any case. Rust is learned where Rust is at its best: types, enums, traits, tests | A second toolchain and a serialisation boundary. Not every line is Rust |
+| B. Rust, no framework | Build the page once through `web-sys` and write `render(&State)` | All Rust. No framework version churn | `web-sys` is verbose, and its event closures are among the harder parts of Rust for a newcomer |
+| C. Leptos | A Rust reactive framework | Pleasant once learned | Adds `move` closures, `'static` bounds and macro errors on day one, for a screen that does not need reactivity. Its API is still moving (0.8, with 0.9 in release candidate) |
 
-Traits live where they are used (`app`), not in a shared "interfaces" crate. A seam
-is added when a second implementation is real or a test needs a fake, not before.
+The Stage 0 spike is plain HTML and script either way, so this does not block it.
+
+**Where a swap would cut.** These are module boundaries, not traits. A trait is
+added when a second implementation is real, or a test needs a fake.
+
+| Seam | Today | Could become |
+| --- | --- | --- |
+| Where puzzles come from | A bundled bank file, read by one module | An on-device generator |
+| Where state is kept | `localStorage`, behind one module | IndexedDB, a sync service |
+| How a step is worded | `explain(step)` in the shell | Another language, another tone |
+| What draws the screen | The shell | A different shell |
+
+Time is not a seam: the shell passes `now_ms` inside the command.
 
 **Rust habits that stand in for SOLID here:**
 
@@ -124,13 +145,23 @@ hidden pair. Next: triples, quads, X-Wing (level 7); then XY-Wing, Swordfish
 **Grader.** Apply the easiest technique that finds a step, repeat until solved or
 stuck. The grade is the hardest technique used plus a count of each.
 
-**Hint.** The same function, run on the live board. It needs the board's true
-candidates, not her pencil marks, so the engine computes its own. If the board
-disagrees with the solution there is no logical next step, and the hint says so
-(brief, open question 1).
+**Hint (D14).** A single grader step is not a hint: "remove 5 from this cell" is
+about candidates she may never have pencilled, changes nothing she can see, and
+would be found again on the next request. So a hint is:
 
-**Uniqueness.** A separate brute-force solver counts solutions up to two. Used by
-`bankgen` and by tests, never by a hint.
+1. Run the grader forward from the live board until the first **placement**.
+2. Keep only the earlier eliminations that placement depends on.
+3. Return the placement and that short chain.
+
+The shell words it and, while the hint is up, shows the engine's own candidates in
+the cells the reasoning cites. The engine works from true candidates, never from
+her pencil marks. A digit already marked wrong (red, mistakes on) is treated as an
+empty cell. If the board still disagrees with the solution, there is no logical
+next step and the hint says so.
+
+**Uniqueness.** Our own brute-force solver counts solutions up to two. Used by
+`bankgen` and by tests, never by a hint. The well-known `sudoku` crate is AGPL-3.0
+and is read for ideas only, never added as a dependency.
 
 **Levels as data.** A level names its allowed techniques, a required hardest
 technique (the floor) and optional count ranges. Tuning a level is an edit to a
@@ -139,12 +170,13 @@ table followed by a `bankgen` run.
 ## 5. Game
 
 **State.** The puzzle and its solution, her answers, her notes, the selected cell,
-notes mode, the mistake count, hints used, elapsed time, an undo stack, and the
-settings in force (mistakes on or off, hints on or off).
+notes mode, the mistake count, hints used, elapsed time, a bounded undo stack, and
+the settings in force (mistakes on or off, hints on or off).
 
 **Commands.** `SelectCell`, `EnterDigit`, `Erase`, `ToggleNotesMode`, `Undo`,
-`RequestHint`, `Restart`, `NewGame(level)`, `Pause`, `Resume`. The shell turns taps
-into commands; nothing else changes state.
+`RequestHint`, `Restart`, `NewGame(puzzle)`, `Pause`, `Resume`. Each carries
+`now_ms`. The shell turns touches into commands; nothing else changes state.
+`NewGame` takes the puzzle itself, because choosing one is the shell's job.
 
 **Rules in the reducer.**
 - Mistakes on: a wrong answer is kept, shown red, and counts. The third ends the game.
@@ -152,11 +184,18 @@ into commands; nothing else changes state.
 - An answer clears that digit from notes in the same row, column and box.
 - Undo restores answers and notes exactly. A counted mistake stays counted.
 - Restart keeps the puzzle, clears her work, resets the clock and the counts.
-- Time is stored as accumulated milliseconds. The shell says when it started and stopped.
+- Time is accumulated milliseconds, advanced by the `now_ms` of each command.
 
-**Why a reducer.** Undo, save, restore, and tests are all the same operation:
-replay commands. The recorded Extreme game from `reference-app.md` becomes a test:
-eleven answers, one mistake, counter at 1.
+**Flows the reducer must cover.** Playing, paused (grid hidden, D37), finished
+(time and best), game over after three mistakes (D38), and "no game yet".
+
+**Puzzle choice.** The shell keeps the set of bank puzzles she has played, per
+level, and picks one she has not. When a level's bank runs out it says so plainly
+and the owner ships more; it never repeats silently.
+
+**Tests are command scripts.** The recorded Extreme game from `reference-app.md`
+is one: eleven answers, one mistake, counter at 1. What is stored on the phone is
+a snapshot, not the script.
 
 ## 6. The screen and the touch rules
 
@@ -168,24 +207,42 @@ eleven answers, one mistake, counter at 1.
 | Grid | Square, nearly edge to edge. Cells about 41 pt | about 374 pt |
 | Tools | Undo, Erase, Notes, Hint | about 60 pt |
 | Digits | 1–9 in one row, keys about 41 pt wide and 64 pt or more tall | 64 pt or more |
-| Slack | Split above the status band and below the digits | whatever remains |
+| Slack | Mostly below the digits, clear of the home-indicator swipe zone. The exact split is tuned on her phone | whatever remains |
 
 Restart, new game, theme and the two modes live behind the one menu button. Restart
-asks once before clearing her work.
+asks once before clearing her work. Turned sideways, the app shows the same
+portrait layout centred; it does not reflow.
 
-**Touch rules (D23).** Each is checkable in a browser test or on her phone.
+**First paint.** `index.html` carries the background colour and an empty grid
+skeleton inline, so the screen is never blank while the engine loads. Time from
+launch to a usable board has a budget in the gate.
 
-1. A control acts on `pointerdown`. Nothing waits for `click`.
-2. The pressed state is painted in the same frame as the action.
-3. Hit areas tile. The nine digit keys cover the full width with no dead gaps, and
-   each cell's whole square is its target.
-4. No double-tap zoom, no pinch zoom, no text selection, no long-press menu, no tap
-   highlight, no rubber-band scroll. The page never scrolls.
-5. A second finger never cancels the first.
-6. Notes mode is unmistakable: the digit keys change style and so does the Notes
+**Touch rules.** Each is checkable with the on-device panel (D25) or by eye.
+
+1. A press is painted at `pointerdown`, in the same frame.
+2. Selecting a cell acts at `pointerdown`.
+3. Digit and tool keys: finger-down or lift is decided by the spike (D23). At lift,
+   sliding off the key cancels, which is how the iOS keyboard forgives a slip. With
+   mistakes on, a slipped digit otherwise costs a life.
+4. Hit areas tile by construction: one listener per surface, position mapped to a
+   cell or key, so there are no dead gaps (D24).
+5. No double-tap zoom, no pinch zoom, no text selection, no long-press menu, no tap
+   highlight, no rubber-band scroll. The page never scrolls. Whether CSS alone
+   suppresses both zooms in a Home Screen app is a device test.
+6. A second finger never cancels the first.
+7. Notes mode is unmistakable: the digit keys change style and so does the Notes
    key. Her one lost life in the recording was a mode slip.
-7. Nothing animates for longer than about 150 ms, and no animation blocks input.
-8. The layout does not shift when a number changes: tabular digits, fixed cell sizes.
+8. Nothing animates for longer than about 150 ms, and no animation blocks input.
+9. The layout does not shift when a number changes: tabular digits, fixed cell sizes.
+
+Anything that needs the browser's permission (copying her records to the
+clipboard) is triggered at lift, because a touch `pointerdown` does not count as a
+user action for that purpose.
+
+**The on-device panel (D25).** Opened by a hidden gesture. Shows milliseconds from
+`pointerdown` to the next painted frame for recent touches, the last few events,
+the app version, and whether the browser has agreed to keep storage. There is no
+Mac to attach a debugger from, so this is the only instrument on the real device.
 
 **Themes.** Dark: black background, green grid, pale green for the selected cell's
 row, column and box. Light: its own palette, not the reference app's blue. Colours
@@ -205,104 +262,178 @@ Conductor, sitekit), because each has paid for itself there:
 
 - One gate script with a fast and a full scope, whose exit code is the verdict.
 - Shape limits as errors: a file or function at the limit is split, not annotated.
-- Boundaries that are armed: every rule has a canary that proves it can go red.
+- Boundaries that are armed: a rule has a canary that proves it can go red.
 - Never weaken a measurement to get green. A wrong bar is reported, with evidence.
 - A decision log with LOCKED, PROPOSED and OPEN, and docs changed in the same
   commit as the behaviour they describe.
 - Prove it on the real thing. A unit test shows what code does with the arguments
-  it is handed, not that the phone hands it those arguments. Touch, offline launch
-  and updates are proven against the built app, and finally on her phone.
+  it is handed, not that the phone hands it those arguments.
 - A version number she can read out, and her words kept verbatim as the authority.
 - A short agent file: reading order, then the few rules that bite hardest.
 
-**Left behind on purpose**, because this is one small game for one player: plans
-and trackers per phase, evidence folders, per-project complexity budgets, custom
-checkers beyond the three named below, a hundred-kilobyte engineering manual. If
-the harness needs more than this section to describe, it has outgrown the game.
+**Left behind on purpose:** plans and trackers per phase, evidence folders,
+per-project complexity budgets, a licence and advisory scan, a second sudoku crate
+as a cross-check, a hundred-kilobyte engineering manual. If the harness needs more
+than this section to describe, it has outgrown the game.
 
-**The bar is set once.** `[workspace.lints]` in the root `Cargo.toml`, inherited by
-every crate, so no crate opts out. `unsafe` is forbidden. Clippy runs with warnings
-as errors.
+**The harness grows with the code.** Stage 0 is a throwaway touch spike with no
+gates at all. The gate script arrives with the first crate, and each check below
+arrives with the thing it checks.
 
-**Shape limits, as errors.**
+**The bar is set once, and every crate must opt in.** `[workspace.lints]` in the
+root `Cargo.toml` holds the lint levels, and each crate carries `[lints] workspace
+= true`. Cargo does not apply workspace lints to a crate that omits that line, so
+the gate fails any crate without it. `unsafe` is forbidden in `engine`, `game` and
+`bankgen`. Clippy runs with warnings as errors.
+
+**Shape limits, as errors.** Lint levels go in `Cargo.toml`; the numbers go in
+`clippy.toml`, because Clippy's defaults are far looser (100 lines, 7 arguments,
+nesting off).
 
 | Limit | Value | Enforced by |
 | --- | --- | --- |
-| Lines per function | 40 | Clippy `too_many_lines` |
-| Cognitive complexity | 15 | Clippy `cognitive_complexity` |
-| Arguments per function | 5 | Clippy `too_many_arguments` |
-| Nesting depth | 4 | Clippy `excessive_nesting` |
+| Lines per function | 40 | Clippy `too_many_lines`, threshold in `clippy.toml` |
+| Arguments per function | 5 | Clippy `too_many_arguments`, threshold in `clippy.toml` |
+| Nesting depth | 4 | Clippy `excessive_nesting`, threshold in `clippy.toml` |
 | Lines per file | 300 (tests 500) | A small check in the gate script |
 
-**Banned in non-test code.** `unwrap`, `expect`, `panic!`, `todo!`, `dbg!`,
-printing to the console, and any `#[allow]`. A suppression must be `#[expect(...,
-reason = "...")]`, which fails the build once it is no longer needed.
+Cognitive complexity is not on the list: Clippy's own documentation says that lint
+is not a reliable measurement. A TypeScript shell takes the backgammon project's
+ESLint limits as they are (300 lines a file, 40 a function, complexity 10).
 
-**Boundaries, armed.** A gate lists each core crate's dependency tree and fails if
-a web or browser crate appears. Each boundary rule has a canary that breaks it, and
-the gate's own self-test proves the rule goes red.
+**Banned in non-test code.** `unwrap`, `expect`, `panic!`, `todo!`, `dbg!` and any
+`#[allow]`. `clippy.toml` sets the `allow-*-in-tests` options so tests may still
+use them. Console output is banned through `disallowed_methods`, since the
+standard print lints do not see browser logging. A suppression must be
+`#[expect(..., reason = "...")]`.
+
+**Boundaries, armed.** A gate lists the dependency tree of `engine` and `game` and
+fails if a web or browser crate appears. One canary crate breaks the rule on
+purpose, and the gate proves it goes red.
 
 **The gate script.**
 
 | Scope | Runs |
 | --- | --- |
-| `fast` | format check · clippy · native tests for `engine`, `game`, `bankgen` · boundaries · file-length check |
-| `full` | fast · release web build · download-size budget · bank validation · browser tests · ratchet · licence and advisory check |
+| `fast` | format check · clippy · native tests · the boundary check · file-length check · every crate opts in to the workspace lints |
+| `full` | fast · release build · download-size and launch-time budgets · bank validation · saved-game migration · browser tests · ratchet |
 
-**The ratchet.** The test count may not fall. The number of `#[expect]` suppressions
-may not rise. A size budget may not be raised. The gate scripts may not be edited
-without the owner saying so.
+**The ratchet.** Three numbers that may only move one way: the test count may not
+fall, the count of `#[expect]` suppressions may not rise, a size or time budget may
+not be raised. The gate scripts are not edited without the owner saying so.
 
 **Testing ladder.**
 
 1. **Technique tests.** Each technique has a board where it fires and one where it must not.
 2. **The invariant.** On thousands of random puzzles, no step ever removes the true
-   digit from a cell or places a wrong one. This is checked against the brute-force
+   digit from a cell or places a wrong one. Checked against the brute-force
    solution, so it does not depend on the techniques being right.
-3. **A second opinion.** An existing Rust sudoku crate, as a test-only dependency,
-   grades the same corpus. Disagreements are read, not averaged.
-4. **Reducer scenarios.** Scripts of commands with the expected state, including
-   the recorded game.
+3. **Hint tests.** A hint always ends in a placement, the placement is correct, and
+   the chain it returns is enough to justify it.
+4. **Reducer scenarios.** Command scripts with the expected state, including the
+   recorded game.
 5. **Bank validation.** Every shipped puzzle has one solution, sits inside its
    level's band, and is solved by the engine without getting stuck.
-6. **Browser tests.** WebKit at an iPhone viewport with touch: a whole game by taps,
-   no scroll at any point, target sizes, reload restores the game, offline launch works.
-7. **Her phone.** The only real judge of feel. A short checklist per release.
+6. **Saved-game migration.** One saved file per schema version is committed, and
+   the current build must load every one of them.
+7. **Browser tests.** A whole game by taps and an offline launch, in Chromium.
+   One layout check in WebKit. These catch regressions; they do not prove touch
+   feel or Home Screen behaviour.
+8. **Her phone.** The only real judge of feel. The on-device panel plus a short
+   checklist per release.
+
+Now and then, outside the gate: mutation testing on `engine`, to see whether the
+tests would notice a broken technique.
 
 **Agent instructions.** `CLAUDE.md` stays short: reading order, the rules that bite,
-the narrow mid-work loop. Rust concepts new to the owner go in `docs/concepts/`,
-one note per idea, not in code comments. Comments say why, never what.
+the narrow mid-work loop, and the pinned versions of anything whose API has changed
+recently. Rust concepts new to the owner go in `docs/concepts/`, one note per idea,
+not in code comments. Comments say why, never what.
 
 ## 8. Storage, offline and updates
 
-- State is saved after every command. Launch restores it before first paint, so
-  the app opens on her game.
-- The app asks the browser to keep its storage. Whether iOS honours that for a
-  Home Screen app is to be verified on her phone.
-- A service worker caches the app, the engine and the bank on first load.
-- A new version is fetched in the background and applied at the next launch, before
-  the board is shown. A saved game from an older version is migrated by schema
-  version, or kept playable as it was.
-- The version is shown in the menu, so "which build do you have" has an answer.
+**Saving.**
+- Three keys: the game in progress, her records, her settings. A bad migration of
+  one cannot take the others.
+- The game is written after every command. The undo stack is capped so that write
+  stays small.
+- Elapsed time is flushed when the app is hidden, so a silent kill by iOS does not
+  lose the running stretch.
+- Before a migration, the old value is copied to a backup key.
+- Her records can be copied out as text from the menu.
+- The app asks the browser to keep its storage. WebKit's stated policy favours
+  Home Screen web apps; the panel shows what her phone actually answered.
+
+**Offline.** A service worker caches the app, the engine and the bank on first load.
+
+**Updates (D19).** iOS usually resumes a Home Screen app instead of launching it,
+so "at next launch" is not an event to rely on.
+
+- Each time the app becomes visible, it asks the service worker to check for a new version.
+- If a new version is already waiting when she comes back, the app reloads into it
+  before she touches anything. State is saved per command, so nothing is lost.
+- A version that arrives while she is playing waits until the next time she leaves and returns.
+- If the engine fails to load after a bad deploy, a plain-HTML screen says so and
+  offers a reload. Her saved game is untouched.
+- The version is shown in the menu.
+
+**Hosting.** Static files on Vercel. `vercel.json` sets the content type for
+`.wasm` explicitly and stops the service worker file being cached.
 
 ## 9. Staging
 
 | Stage | She gets | Needs |
 | --- | --- | --- |
-| 0 | Nothing yet | Workspace, lints, gate script, canaries, empty app deployed |
-| 1 | A playable grid on her phone: answers, notes, undo, erase, both themes, one hard-coded puzzle | `game`, the screen, the touch rules |
-| 2 | Master and Extreme, both mistake modes, timer, restart, saves and resumes, offline | `engine` ladder to pairs, `bankgen`, storage, service worker |
-| 3 | Hints that explain the next step | Step wording for the five techniques |
+| 0 | A throwaway page on her phone: a grid, a digit row, nothing else | One day. No Rust, no gates. Settles D23, the zoom and scroll suppression, the layout split, and the touch-to-paint number |
+| 1 | A playable grid: answers, notes, undo, erase, both themes, one hard-coded puzzle | `game`, the screen, the touch rules, the gate script, the on-device panel |
+| 2 | Master and Extreme, both mistake modes, timer, restart, saves and resumes, offline, updates | `engine` ladder to pairs, `bankgen`, storage, service worker |
+| 3 | Hints that explain the next step | The hint chain and wording for five techniques |
 | 4 | Level 7, then level 8 | More techniques, each with wording; more sample grids to calibrate |
 | 5 | Whatever she asks for | The Telegram group |
 
-Stage 1 exists to put touch in her hands before anything else is built on it.
+**The Stage 0 spike** puts two variants behind a switch (digits commit at
+finger-down, digits commit at lift) and she picks. If the owner films her phone in
+slow motion, the reference app beside the spike, frames from touch to paint can be
+counted for both.
 
 ## 10. Known unknowns
 
-- Whether Leptos adds any delay between `pointerdown` and paint on her phone.
-- Whether the haptic workaround works in a Home Screen app on her iOS version.
+- Whether CSS alone suppresses double-tap and pinch zoom in a Home Screen app on her iOS version.
+- How long the engine takes to load on a cold start, and so how much the first-paint skeleton matters.
 - How rare level 8 puzzles are, and so how long `bankgen` runs.
 - Whether one sample per level misreads where Master and Extreme sit.
-- Whether iOS ever clears storage for an installed web app that is opened daily.
-- Whether browser tests on Windows WebKit predict Safari on iOS closely enough to be worth their upkeep.
+- Whether removing the Home Screen icon wipes her saved data.
+- Whether `unsafe` can be forbidden in a crate that uses the WebAssembly binding macros.
+- Her iOS version, and whether the owner has an iPhone or a Mac to test on between her sessions.
+
+## 11. What the cold review changed
+
+Reviewed 28 Dec 2026 by a fresh agent given the five documents, the deliverable and
+the owner's concerns, and told to attack the design.
+
+**Taken.**
+
+| Finding | Change |
+| --- | --- |
+| A single grader step is not a hint | D14 and §4: a hint is the next placement plus its justifying chain |
+| "Applied at next launch" is not an event on iOS | D19 and §8: check on becoming visible; reload into a waiting version before she touches anything |
+| Leptos is the weakest fit | D11 reopened with a TypeScript shell as the strawman |
+| Finger-down and long-press cannot both hold on one key | D23 reopened; settled by the spike |
+| Touch had no instrument | D25: the on-device panel |
+| Five lint claims were wrong | §7 rewritten: per-crate opt-in, thresholds in `clippy.toml`, cognitive complexity dropped, test exemptions, console ban through `disallowed_methods` |
+| Haptics are probably dead on current iOS | D33 dropped |
+| WebKit browser tests prove less than claimed | Ladder step 7: Chromium for behaviour, WebKit for one layout check |
+| Save details | D18: three keys, capped undo, flush on hide, backup before migrating, golden saved files |
+| Five seams contradicted "add a seam when it is real" | §3: module boundaries, not traits; time passed in the command; `NewGame(puzzle)` |
+| Staging built gates before anyone touched anything | Stage 0 is now a one-day touch spike; the harness grows with the code |
+| Missing pieces | First-paint skeleton, launch budget, recovery screen, puzzle choice without repeats, records export, pause and end flows, explicit `.wasm` header, pinned versions in the agent file |
+| The `sudoku` crate is AGPL-3.0 | Confirmed on crates.io. Never a dependency; our own brute-force solver |
+
+**Turned down.**
+
+| Suggestion | Why not |
+| --- | --- |
+| Cut the canary and the gate self-test | One boundary rule, one canary. It is cheap, and "a rule nobody has seen red does not exist" is the owner's own standard |
+| Cut the ratchet | The owner asked for ratchets. Kept to three numbers |
+| Replace the test-count floor with mutation testing | The floor stops tests being deleted, which is a different job. Mutation testing is added as an occasional check, not a gate |
+| Put all slack below the digit row | Most of it, not all. The split is tuned on her phone |
