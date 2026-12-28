@@ -17,10 +17,14 @@ WebAssembly under a TypeScript shell, hosted on Vercel, fully offline.
 
 ## State (28 Dec 2026)
 
-Design at draft 5. The skeleton is built (design.md §9, Phase 1): the workspace, the
-engine's types and one technique, a reducer that selects and enters, the binding, the
-touch layer, the screen, the on-device panel, the gate and CI. Files that open with
-`SKELETON` say what they do not do yet. Next is Phase 2: the lanes in §9.
+Design at draft 5. Phase 1 (the skeleton) is done and the first wave of Phase 2 is
+merged (design.md §9): six techniques and the hint chain in the engine, the whole
+reducer except the hint command, save and load, the screens, guarded storage with
+records and the bank reader. The screens and storage are built but not yet wired
+into `shell/src/main.ts`, which still starts one fixed puzzle. Files that open with
+`SKELETON` say what they do not do yet. Next: the offline lane, then the second
+wave (`bankgen`, the hint command and its words, a whole game by taps), then the
+wiring.
 
 ## Working here
 

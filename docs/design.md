@@ -164,8 +164,10 @@ The whole interface between Rust and TypeScript is two functions:
   returned JSON into those types. Times are `u64` in Rust and plain numbers in
   TypeScript (annotated, because `ts-rs` would otherwise emit `bigint`).
 - **Errors.** Things that happen in play (a wrong digit, a refused entry) are
-  state, never errors. `apply` returns an error only for malformed input, which is
-  a bug. The shell wraps both calls: any exception, including a WebAssembly trap,
+  state, never errors. `apply` returns an error only for malformed input, which
+  includes a `NewGame` whose puzzle cannot be played (the solution is not a
+  complete valid grid, a given disagrees with it, or nothing is left to play).
+  Either is a bug. The shell wraps both calls: any exception, including a WebAssembly trap,
   leaves the last good state on screen and in storage and shows the recovery
   screen (§8).
 - **Main thread.** Both calls are short and run where the touch handler runs. A
@@ -402,19 +404,22 @@ Rules marked † are strawmen she has not been asked about (D39).
 - **Answer, mistakes on.** A wrong digit is kept, shown red, and counts. The third
   ends the game (`lost`). † A correct answer is settled: a digit tap or Erase does
   not change it, though Undo still takes it back. † A wrong digit does not clean
-  up notes, because it is not a fact.
+  up notes, because it is not a fact. It does replace the notes in its own cell,
+  and Undo brings them back.
 - **Answer, mistakes off.** Nothing is compared with the solution until the grid
   is full and correct. A full but wrong grid gives no signal.
 - **Notes clean-up.** Otherwise an answer clears that digit from the notes in its
   row, column and box, and clears the cell's own notes.
 - † Entering the answer a cell already shows clears it. No mistake is counted.
+  A settled answer is the exception: it stays.
 - † A note typed into a cell that holds an answer is refused. Three of the
   surveyed apps silently delete the answer instead, which is the kind of slip she
   is trying to avoid.
 - **Erase** clears whatever the selected cell holds, in one step.
 - **Undo** takes back one `Enter` or `Erase`, restoring answers and notes exactly,
   including cleaned-up notes. A counted mistake stays counted.
-- **Restart** keeps the puzzle, clears her work, resets the clock and the counts.
+- **Restart** keeps the puzzle and the two modes, clears her work, the selection
+  and notes mode, and resets the clock and the counts.
   The shell sends a restart as `NewGame` with the same puzzle, so a changed mode
   applies.
 - **Win.** Every cell matches the solution.
@@ -431,6 +436,8 @@ Rules marked † are strawmen she has not been asked about (D39).
   adds time.
 - The shell sends `Wake` after every load. So time the phone spent with the app
   killed is never counted, whether or not `Suspend` got through.
+- If the phone's clock goes backwards, nothing is taken away and counting goes on
+  from the new time.
 
 ### Hints (D14)
 
@@ -442,7 +449,7 @@ Rules marked † are strawmen she has not been asked about (D39).
   is wrong", with no location (brief question 1). No hint is used up.
 - A chain uses up one hint. "Stuck" and "already solved" do not.
 - The outcome is stored in `state.hint`, so it survives a reload. Any command that
-  changes the board, or `DismissHint`, clears it.
+  changes the board, or `DismissHint`, clears it. Notes are part of the board.
 
 ### Puzzle choice
 
@@ -723,7 +730,8 @@ one note per idea, not in code comments. Comments say why, never what.
   the shell first copies the old string to `sudoku.backup.game.v<N>`. A save from
   a newer version is left untouched and the app says it needs updating. A save
   that will not parse, or fails a consistency check (givens agree with the
-  solution, every value in range), is moved to `sudoku.corrupt.game` and she
+  solution, no cell holds both an answer and notes, counts within their limits,
+  the phase fits the board), is moved to `sudoku.corrupt.game` and she
   starts clean.
 - Records hold summaries only, never a finished game's full state. One surveyed
   app stored a state per finished game and hit the 5 MB limit after about 900 games.
