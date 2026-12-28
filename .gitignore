@@ -1,0 +1,6 @@
+# Her screenshots and screen recordings, frames cut from them, and puzzle grids
+# transcribed from them. Third-party app material plus glimpses of a personal
+# phone: never committed. Our own written account lives in docs/.
+reference/
+
+__pycache__/
