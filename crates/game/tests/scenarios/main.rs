@@ -10,6 +10,8 @@ mod clock;
 mod entry;
 #[cfg(test)]
 mod generated;
+#[cfg(test)]
+mod hints;
 mod modes;
 #[cfg(test)]
 mod new_game;

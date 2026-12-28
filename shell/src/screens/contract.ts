@@ -22,6 +22,8 @@ export interface ScreenInput {
   readonly settings: Settings;
   readonly records: Records;
   readonly overlay: Overlay | null;
+  /** Which step of the hint on show, from 0. Shell-only: see `hints/steps.ts`. */
+  readonly hintStep: number;
   readonly version: string;
 }
 
@@ -33,6 +35,9 @@ export type ScreenRequest =
   | { readonly type: "restart" }
   | { readonly type: "pause" }
   | { readonly type: "resume" }
+  /** Show another step of the hint, from 0. Nothing is sent to the engine. */
+  | { readonly type: "hintStep"; readonly step: number }
+  | { readonly type: "dismissHint" }
   | { readonly type: "setTheme"; readonly theme: ThemeChoice }
   | { readonly type: "setMistakes"; readonly on: boolean }
   | { readonly type: "setHints"; readonly on: boolean }
@@ -52,6 +57,8 @@ const STAYS_OPEN: Readonly<Record<ScreenRequest["type"], boolean>> = {
   restart: false,
   pause: false,
   resume: false,
+  hintStep: false,
+  dismissHint: false,
   setTheme: true,
   setMistakes: true,
   setHints: true,

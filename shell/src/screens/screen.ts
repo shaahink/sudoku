@@ -3,10 +3,13 @@
 import type { Overlay, ScreenRequest } from "./contract";
 import { WORDS } from "./words";
 
-export type ScreenId = Overlay["kind"] | "paused" | "won" | "lost";
+export type ScreenId = Overlay["kind"] | "paused" | "hint" | "won" | "lost";
 
-/** `page` covers everything, `board` covers the grid, `below` stands in for the two key rows. */
-export type Place = "page" | "board" | "below";
+/**
+ * `page` covers everything, `board` covers the grid, `below` stands in for the
+ * two key rows, `spare` takes the space under them and covers nothing.
+ */
+export type Place = "page" | "board" | "below" | "spare";
 
 export interface Button {
   readonly label: string;
@@ -21,6 +24,8 @@ export type Item =
   | { readonly kind: "text"; readonly text: string }
   | { readonly kind: "small"; readonly text: string }
   | { readonly kind: "button"; readonly button: Button; readonly main: boolean }
+  /** Buttons side by side in equal columns. `null` keeps a column empty. */
+  | { readonly kind: "row"; readonly buttons: readonly (Button | null)[] }
   | { readonly kind: "choice"; readonly label: string; readonly options: readonly Option[] }
   /** The first row holds the column names when `headed`. */
   | { readonly kind: "table"; readonly headed: boolean; readonly rows: readonly (readonly string[])[] };

@@ -3,6 +3,7 @@
 import type { Phase } from "../generated/Phase";
 import type { Overlay, ScreenInput } from "./contract";
 import { lost, paused, won } from "./game-screens";
+import { hasHint, hint } from "./hint-screen";
 import { menu, records } from "./menu-screens";
 import { confirmRestart, needsUpdate, newGame, noPuzzlesLeft } from "./pages";
 import type { Screen, ScreenId } from "./screen";
@@ -24,6 +25,7 @@ const SCREENS: Readonly<Record<ScreenId, (input: ScreenInput) => Screen>> = {
   noPuzzlesLeft,
   needsUpdate,
   paused,
+  hint,
   won,
   lost,
 };
@@ -34,6 +36,6 @@ export function screenIdOf(phase: Phase, overlay: Overlay | null): ScreenId | nu
 }
 
 export function screenOf(input: ScreenInput): Screen | null {
-  const id = screenIdOf(input.state.phase, input.overlay);
+  const id = screenIdOf(input.state.phase, input.overlay) ?? (hasHint(input.state) ? "hint" : null);
   return id === null ? null : SCREENS[id](input);
 }

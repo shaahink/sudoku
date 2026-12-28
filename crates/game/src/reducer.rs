@@ -1,10 +1,11 @@
 //! The game is a pure reducer: `apply(state, command) -> state` (D13). This
 //! file decides which commands a phase accepts; what an entry does to the board
-//! is in `entry`, and the time in `clock`.
+//! is in `entry`, what a hint says in `hint`, and the time in `clock`.
 
 use crate::clock;
 use crate::command::{Action, Command, NewGame};
 use crate::entry;
+use crate::hint;
 use crate::puzzle::{self, NewGameError};
 use crate::state::{Phase, State};
 
@@ -41,9 +42,7 @@ fn play(state: &mut State, action: &Action) {
         Action::Erase => entry::erase(state),
         Action::ToggleNotesMode => state.notes_mode = !state.notes_mode,
         Action::Undo => entry::undo(state),
-        // NEXT LANE: the hint command (design.md §5, "Hints") is not built, so
-        // asking for one does nothing. Clearing a hint is built.
-        Action::RequestHint => {}
+        Action::RequestHint => hint::request(state),
         Action::DismissHint => state.hint = None,
         Action::Pause => {
             state.phase = Phase::Paused;

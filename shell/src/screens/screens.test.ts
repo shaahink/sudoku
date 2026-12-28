@@ -19,7 +19,7 @@ beforeEach(() => {
 });
 
 function show(input: ScreenInput): void {
-  view.render(input.state);
+  view.render(input.state, input.hintStep);
   screens.render(input);
 }
 
@@ -48,6 +48,9 @@ function expected(input: ScreenInput): Button[] {
   const items = (screen?.items ?? []).flatMap((item): readonly Button[] => {
     if (item.kind === "button") {
       return [item.button];
+    }
+    if (item.kind === "row") {
+      return item.buttons.filter((button) => button !== null);
     }
     return item.kind === "choice" ? item.options : [];
   });

@@ -2,7 +2,8 @@
  * What one cell should look like, worked out from the state. Pure, so it is
  * unit-tested without a page.
  *
- * Only the selected cell and its row, column and box are marked. There is no
+ * Only the selected cell with its row, column and box, and the cells the hint on
+ * show cites, are marked. There is no
  * matching-digit tint, no bold matching note and no conflict marker
  * (design.md §6, "What is never drawn").
  */
@@ -12,8 +13,9 @@ import type { State } from "../generated/State";
 export interface CellPaint {
   /** 0 for a cell with no digit. */
   readonly digit: number;
-  readonly kind: "given" | "answer" | "wrong" | "empty";
-  /** Her notes as a nine-bit set. Always 0 when the cell shows a digit. */
+  /** `cited`: the hint on show is about this cell. */
+  readonly kind: "given" | "answer" | "wrong" | "empty" | "cited";
+  /** Her notes, or a cited cell's candidates, as a nine-bit set. Always 0 with a digit. */
   readonly notes: number;
   readonly mark: "selected" | "peer" | "";
 }
@@ -26,8 +28,13 @@ export function digitAt(grid: string, index: number): number {
   return grid.charCodeAt(index) - 48;
 }
 
-export function paintOf(state: State, index: number): CellPaint {
+/** `candidates` is given only for a cell the hint on show cites. */
+export function paintOf(state: State, index: number, candidates?: number): CellPaint {
   const mark = markOf(state.selected, index);
+  if (candidates !== undefined) {
+    // In place of her notes, or of a red digit, which the hint takes as empty.
+    return { digit: 0, kind: "cited", notes: candidates, mark };
+  }
   const given = digitAt(state.givens, index);
   if (given !== 0) {
     return { digit: given, kind: "given", notes: 0, mark };

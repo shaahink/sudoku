@@ -9,6 +9,7 @@ mod clock;
 mod command;
 mod consistency;
 mod entry;
+mod hint;
 mod notes;
 mod puzzle;
 mod reducer;

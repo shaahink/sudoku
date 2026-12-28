@@ -19,12 +19,11 @@ const fn acts(action: &Action) -> [bool; 5] {
         | Action::Erase
         | Action::ToggleNotesMode
         | Action::Undo
+        | Action::RequestHint
         | Action::DismissHint
         | Action::Pause => [false, true, false, false, false],
         // These two only touch the clock.
         Action::Suspend | Action::Wake => [false; 5],
-        // NEXT LANE: becomes the row above once the hint command is built.
-        Action::RequestHint => [false; 5],
     }
 }
 

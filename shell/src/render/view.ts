@@ -5,6 +5,7 @@
  */
 
 import type { State } from "../generated/State";
+import { citedCells } from "../hints/steps";
 import { levelName, mistakesCount, WORDS } from "../screens/words";
 import { EMPTY_PAINT, paintOf, signature, type CellPaint } from "./cell-paint";
 import { element } from "./element";
@@ -23,7 +24,8 @@ export interface View {
   /** The two buttons in the status band. `createScreens` gives them their actions. */
   readonly pause: HTMLElement;
   readonly menu: HTMLElement;
-  render(state: State): void;
+  /** `hintStep` is which step of the hint on show is drawn on the board, from 0. */
+  render(state: State, hintStep?: number): void;
   /** Shows or clears the press on a key. Called from the touch handler itself. */
   setPressed(surface: "tools" | "digits", index: number, pressed: boolean): void;
 }
@@ -48,7 +50,7 @@ export function createView(root: HTMLElement): View {
     element("div", "key", digits).textContent = digit;
   }
 
-  const render = (state: State): void => {
+  const render = (state: State, hintStep = 0): void => {
     app.dataset["notesMode"] = String(state.notesMode);
     app.dataset["phase"] = state.phase;
     level.textContent = levelName(state.level);
@@ -57,8 +59,9 @@ export function createView(root: HTMLElement): View {
       : "";
     // Paused, the digits are taken off the page, not only covered (D37).
     const hidden = state.phase === "paused";
+    const cited = citedCells(state.hint, hintStep);
     cells.forEach((elements, index) => {
-      renderCell(elements, hidden ? EMPTY_PAINT : paintOf(state, index));
+      renderCell(elements, hidden ? EMPTY_PAINT : paintOf(state, index, cited.get(index)));
     });
     toolKeys(state).forEach((key, index) => {
       renderTool(toolElements[index], key);

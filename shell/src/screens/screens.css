@@ -40,6 +40,38 @@
   padding: 14px 8px 0;
 }
 
+/*
+ * A hint: the spare space under the digit keys, so the grid and the keys stay
+ * in use. Where a window is too short for it, it grows up over the keys.
+ */
+.screen-spare {
+  grid-area: 6 / 1;
+  align-self: end;
+  z-index: 1;
+  width: var(--side);
+  min-height: 100%;
+  padding: 8px 8px 0;
+  gap: 4px;
+  font-size: 16px;
+}
+
+.screen-spare .screen-title {
+  font-size: 16px;
+}
+
+.screen-spare .screen-text {
+  padding: 0;
+}
+
+.button-row {
+  margin-top: auto;
+  padding-top: 4px;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  gap: 10px;
+}
+
 .screen-head {
   flex: none;
   display: flex;
