@@ -8,8 +8,12 @@ mod support;
 mod basics;
 mod clock;
 mod entry;
+#[cfg(test)]
+mod generated;
 mod modes;
 #[cfg(test)]
 mod new_game;
 mod phases;
+#[cfg(test)]
+mod saves;
 mod undo;

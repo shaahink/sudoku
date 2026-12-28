@@ -7,6 +7,7 @@
 mod boundary;
 mod clock;
 mod command;
+mod consistency;
 mod entry;
 mod notes;
 mod puzzle;
