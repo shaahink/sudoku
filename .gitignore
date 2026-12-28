@@ -13,3 +13,11 @@ target/
 node_modules/
 shell/pkg/
 shell/dist/
+
+# Test output
+shell/test-results/
+shell/playwright-report/
+tools/canary/target/
+
+# Vercel project link (ids only, but local)
+.vercel/

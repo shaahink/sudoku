@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#000000" />
+    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#f5f7f1" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <title>Sudoku</title>
+    <!-- First paint: the background and an empty board outline, before any script runs. -->
+    <style>
+      html {
+        background: #000000;
+      }
+      @media (prefers-color-scheme: light) {
+        html {
+          background: #f5f7f1;
+        }
+      }
+      #app:empty::before {
+        content: "";
+        position: fixed;
+        left: 50%;
+        top: 44%;
+        width: min(100vw - 16px, 480px);
+        aspect-ratio: 1;
+        transform: translate(-50%, -50%);
+        box-shadow: inset 0 0 0 2px #2ecc71;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="app"></div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

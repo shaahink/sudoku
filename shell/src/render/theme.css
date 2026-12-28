@@ -1,0 +1,66 @@
+/*
+ * Colours are variables, so a theme is one block (design.md §6, Themes).
+ * The system setting picks the theme; `data-theme` on <html> overrides it.
+ *
+ * Dark is hers: black background, green grid, pale green for the selected
+ * cell's row, column and box. Answers are blue, notes grey, a wrong digit red.
+ */
+
+:root {
+  color-scheme: dark;
+  --bg: #000000;
+  --cell: #000000;
+  --line: #2ecc71;
+  --line-thin: #17663a;
+  --house: #0e2a1a;
+  --selected: #1c5a36;
+  --ring: #6ee7a0;
+  --ring-notes: #b9bfba;
+  --given: #e9f7ee;
+  --answer: #5aa9ff;
+  --note: #8e948f;
+  --wrong: #ff5a52;
+  --ink: #cfe8d6;
+  --ink-soft: #8fb39b;
+  --pressed: #1c5a36;
+}
+
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme="dark"]) {
+    color-scheme: light;
+    --bg: #f5f7f1;
+    --cell: #fdfefb;
+    --line: #2f6f4a;
+    --line-thin: #b9cfc0;
+    --house: #e3efe5;
+    --selected: #c3e4cc;
+    --ring: #2f6f4a;
+    --ring-notes: #6b716c;
+    --given: #16221b;
+    --answer: #1f5fd0;
+    --note: #6b716c;
+    --wrong: #d0342c;
+    --ink: #24352b;
+    --ink-soft: #5d7265;
+    --pressed: #c3e4cc;
+  }
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
+  --bg: #f5f7f1;
+  --cell: #fdfefb;
+  --line: #2f6f4a;
+  --line-thin: #b9cfc0;
+  --house: #e3efe5;
+  --selected: #c3e4cc;
+  --ring: #2f6f4a;
+  --ring-notes: #6b716c;
+  --given: #16221b;
+  --answer: #1f5fd0;
+  --note: #6b716c;
+  --wrong: #d0342c;
+  --ink: #24352b;
+  --ink-soft: #5d7265;
+  --pressed: #c3e4cc;
+}

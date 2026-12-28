@@ -1,0 +1,8 @@
+{
+  "tests": {
+    "rust": 0,
+    "shell": 0,
+    "browser": 0
+  },
+  "expects": 0
+}

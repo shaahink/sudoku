@@ -1,0 +1,57 @@
+/*
+ * The page lock (design.md §6 rule 5): no tap highlight, selection, callout,
+ * rubber band or scroll anywhere, and no browser gestures on a surface.
+ *
+ * The page-level rules are adapted from choganhq/chogan, www/lib/chogan.css.
+ *   MIT License. Copyright (c) 2026 Chogan (choganhq)
+ * The surface rule is adapted from medmunds/puzzles-web,
+ * src/puzzle/puzzle-view-interactive.ts.
+ *   MIT License. Copyright © 2025–2026 Mike Edmunds
+ * The licence text is in THIRD-PARTY.md.
+ */
+
+* {
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+  overscroll-behavior: none;
+}
+
+/* The page never scrolls: the app is one fixed screen. */
+body {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  cursor: default;
+}
+
+/* The board, the digit row and the tools row. Each has one listener set. */
+.surface {
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
+/* Tiles never take the event themselves: the surface maps the position. */
+.surface > * {
+  pointer-events: none;
+}
+
+:root {
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-right: env(safe-area-inset-right, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --safe-left: env(safe-area-inset-left, 0px);
+}

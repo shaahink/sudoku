@@ -1,0 +1,4 @@
+# ts-rs writes the TypeScript declarations here whenever the tests run.
+[env]
+TS_RS_EXPORT_DIR = { value = "shell/src/generated", relative = true }
+TS_RS_LARGE_INT = "number"

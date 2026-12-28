@@ -17,10 +17,22 @@ WebAssembly under a TypeScript shell, hosted on Vercel, fully offline.
 
 ## State (28 Dec 2026)
 
-Design at draft 4. No code yet. Next is Stage 0 in `design.md` §9: a throwaway
-touch test page for her phone, plain HTML and TypeScript, no Rust and no gates.
-`tools/grade.py` and `tools/bank_check.py` are Python calibration scripts, not
-part of the game.
+Design at draft 5. The skeleton is built (design.md §9, Phase 1): the workspace, the
+engine's types and one technique, a reducer that selects and enters, the binding, the
+touch layer, the screen, the on-device panel, the gate and CI. Files that open with
+`SKELETON` say what they do not do yet. Next is Phase 2: the lanes in §9.
+
+## Working here
+
+- `pwsh tools/gates.ps1` is the verdict; `pwsh tools/gates.ps1 full` adds the release
+  build and the browser tests. Run it before saying something works.
+- In `shell/`: `npm run wasm` builds the engine into `shell/pkg/`, `npm run dev` serves
+  the app, `npm run build` then `npm run e2e` runs the browser tests.
+- `cargo test` rewrites `shell/src/generated/`. Commit what it writes.
+- `tools/gates.ps1`, `tools/budgets.json`, `tools/ratchet.json` and `.github/` are not
+  edited without the owner saying so.
+- `tools/grade.py` and `tools/bank_check.py` are Python calibration scripts, not part
+  of the game.
 
 ## Rules
 
@@ -44,4 +56,5 @@ part of the game.
   Several had a major release in 2026.
 - **Docs change in the same commit as the behaviour they describe.**
 - **No personal details about her in any file.** She is "she" or "the player".
-- No remote exists. Do not create one or push without being asked.
+- `origin` is a private GitHub repository and the only remote. Never make it public
+  and never add another. A push to `main` deploys a preview; a `v*` tag deploys to her.

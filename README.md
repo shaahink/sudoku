@@ -4,10 +4,10 @@ A Sudoku game for one person who plays Sudoku.com at its top two levels every da
 and is tired of everything around the puzzle: ads, events, scores, celebrations.
 Same core experience, none of the faff, tuned to how she plays.
 
-**Status (28 Dec 2026):** brief agreed; design at draft 4 after a cold review, a
-survey of existing projects, and a deep read of the reusable ones. No code yet.
-Decided: a Home Screen web app on Vercel, a Rust core under a TypeScript shell,
-iPhone 17 on the latest iOS. Next is a one-day touch test page on her phone.
+**Status (28 Dec 2026):** design at draft 5 and the skeleton built: a Rust engine and
+reducer compiled to WebAssembly, a TypeScript shell with the touch layer, one fixed
+puzzle that can be played, and a gate that runs locally and in CI. Next: the build
+lanes in `docs/design.md` §9.
 
 ## Where things are
 
@@ -20,6 +20,9 @@ iPhone 17 on the latest iOS. Next is a one-day touch test page on her phone.
 | `docs/reference-app.md` | How the app she uses now behaves, its flows, and what gets in her way |
 | `docs/calibration.md` | How hard her current puzzles really are, measured |
 | `docs/research.md` | Difficulty grading, puzzle generation, ways onto an iPhone, with sources |
+| `crates/` | The Rust core: `engine`, `game`, the `wasm` binding, `bankgen` |
+| `shell/` | The TypeScript shell: page, touch layer, render, panel, browser tests |
+| `tools/gates.ps1` | The gate. `pwsh tools/gates.ps1` (fast) or `pwsh tools/gates.ps1 full` |
 | `tools/grade.py` | Calibration scratch: checks a grid has one solution and names the hardest technique it needs |
 | `reference/` | Her screenshots and recordings, frames, transcribed grids. **Gitignored** |
 

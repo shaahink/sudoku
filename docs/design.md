@@ -1,12 +1,14 @@
 # Design
 
-Draft 4, 28 Dec 2026. This is the document a fresh session builds from.
+Draft 5, 28 Dec 2026. This is the document a fresh session builds from.
 
 - Draft 2 merged a cold review (§11).
 - Draft 3 added the owner's decisions and a survey of existing projects (`prior-art.md`).
 - Draft 4 merges a deep read of the reusable projects (`reuse/`, seven files, 53
   extracted parts, each checked against its source) and a test of the level
   definitions against 3,300 real puzzles (`calibration.md`). §12 records what changed.
+- Draft 5 replaces the staging with the build plan the owner signed off (§9), adds
+  GitHub, CI and the release route (§8), and records what the first build changed (§13).
 
 **How the documents fit.** `brief.md` is what she asked for and always wins.
 This file is the contract: decisions, public shapes, rules, stages. `reuse/` is the
@@ -79,6 +81,10 @@ analytics, no settings she did not ask for, no tablet or desktop layout.
 | D39 | The entry rules she has not been asked about (§5, marked †) | PROPOSED (hers to overturn) |
 | D40 | The four level definitions in §4 | PROPOSED until ten starting grids per level arrive |
 | D41 | A hint shows the cell, the digit and the reasoning together, and she enters the digit herself. Alternative: reveal in three taps (area, reasoning, digit). A shell change only | OPEN (hers) |
+| D42 | Built in three phases: a serial skeleton, parallel lanes by agents in worktrees, a serial integration (§9). D5 holds: ordinary sessions, no Conductor | LOCKED |
+| D43 | The first phone check is on the owner's iPhone, once the touch page is deployed. Her phone sees the MVP, not a spike | LOCKED |
+| D44 | The MVP is Stages 1 to 3 of draft 4 for Master and Extreme, hints included. Levels 7 and 8 follow | LOCKED |
+| D45 | A private GitHub repository, CI on every push, a preview deploy from `main`, a production deploy from a `v*` tag (§8) | LOCKED |
 
 Dropped: **D33, haptics.** iOS Safari has no vibration API and the hidden-switch
 workaround is reported patched in iOS 26.5. Revisit only if iOS ships a supported way.
@@ -90,7 +96,6 @@ Cargo.toml            workspace members, [workspace.lints], [profile.release]
 clippy.toml           the shape-limit numbers
 rust-toolchain.toml   the pinned compiler
 THIRD-PARTY.md        every copied file: where from, which licence
-vercel.json
 tools/gates.ps1
 crates/
   engine/    Sudoku itself. Grid, candidates, techniques, grader, hint chain,
@@ -105,6 +110,7 @@ shell/
   index.html          viewport, theme colour, the inline first-paint skeleton
   vite.config.ts
   public/bank/        the shipped puzzle files, written by bankgen
+  public/vercel.json  headers; travels into the built folder, which is what is deployed
   src/main.ts         start-up order: paint the saved game, load the engine, wire touch
   src/core.ts         loads the WebAssembly module; typed wrappers for the two calls
   src/generated/      TypeScript types written by ts-rs. Committed; the gate checks they are current
@@ -142,12 +148,14 @@ The whole interface between Rust and TypeScript is two functions:
 ```rust
 // crates/wasm/src/lib.rs
 #[wasm_bindgen] pub fn apply(state: &str, command: &str) -> Result<String, JsError>;
-#[wasm_bindgen] pub fn load(saved: Option<String>) -> String;
+#[wasm_bindgen] pub fn load(saved: Option<String>) -> Result<String, JsError>;
 ```
 
 - **JSON strings cross, nothing else.** `apply` takes the state and one command as
   JSON and returns the new state as JSON. That returned string is exactly what the
   shell writes to storage, so saving costs no second serialisation.
+- **Both forward** to `game::apply_json` and `game::load_json`, which hold the
+  work and are tested natively. The binding crate is a dozen lines.
 - **`load`** takes the raw stored string, or nothing on first run, and returns
   `{ state, migratedFrom, problem }`. It runs migrations, and on a save it cannot
   read it returns the "no game yet" state and names the problem (§8).
@@ -217,7 +225,8 @@ in a throwaway folder outside this repo.
 pub struct Cell(u8);        // 0..=80, row by row from the top left
 pub struct Digit(u8);       // 1..=9
 pub struct Candidates(u16); // bit (d - 1) set means digit d is still possible
-pub enum House { Row(u8), Column(u8), Box(u8) }   // each 0..=8
+pub struct HouseIndex(u8); // 0..=8
+pub enum House { Row(HouseIndex), Column(HouseIndex), Box(HouseIndex) }
 
 // Declaration order is the ladder order. A test asserts it.
 pub enum Technique { HiddenSingle, NakedSingle, Pointing, Claiming, NakedPair, HiddenPair }
@@ -368,7 +377,8 @@ A cell holds an answer or notes, never both.
 
 ### Commands
 
-Every command carries `nowMs`.
+Every command carries `nowMs`. As JSON a command is `{ nowMs, action }`, and the
+action is tagged by `type`, for example `{ "type": "enter", "digit": 5, "kind": "answer" }`.
 
 `NewGame { level, puzzleId, givens, solution, mistakesOn, hintsOn }` ·
 `SelectCell { cell }` · `Enter { digit, kind }` where `kind` is `answer` or `note` ·
@@ -592,7 +602,9 @@ nesting off).
 
 Cognitive complexity is not on the list: Clippy's own documentation says that lint
 is not a reliable measurement. The TypeScript shell takes the backgammon project's
-ESLint limits as they are (300 lines a file, 40 a function, complexity 10).
+ESLint limits as they are (300 lines a file, 40 a function, complexity 10). They are
+enforced by Oxlint, which has the same rules: `typescript-eslint` supports TypeScript
+below 6.1 only, and the pin is 7.1.2.
 
 **Banned in non-test code.** `unwrap`, `expect`, `panic!`, `todo!`, `dbg!` and any
 `#[allow]`. `clippy.toml` sets the `allow-*-in-tests` options so tests may still
@@ -616,13 +628,16 @@ not write from memory.
 | Tool | Version | Note |
 | --- | --- | --- |
 | `wasm-bindgen` | 0.2.131 | The command-line tool and the crate must match exactly |
-| `wasm-pack` | 0.15.2 | |
-| `ts-rs` | 12.0.1 | Not yet built with here; read how version 12 exports |
+| `wasm-pack` | 0.15.2 | A dev dependency of the shell. Its `wasm-opt` must be told each WebAssembly feature the compiler turns on (`crates/wasm/Cargo.toml`) |
+| `ts-rs` | 12.0.1 | Exports when the tests run. `TS_RS_EXPORT_DIR` and `TS_RS_LARGE_INT = "number"` (for `u64`) are set in `.cargo/config.toml` |
 | `serde_json` | 1.0.157 | |
 | Vite | 8.4.6 | |
 | `vite-plugin-pwa` | 2.0.0 | A new major version; confirm option names |
 | `workbox-precaching` | 7.4.1 | |
-| TypeScript | 7.1.2 | |
+| TypeScript | 7.1.2 | The native compiler. It has no JavaScript API, which is why the linter is Oxlint |
+| Oxlint | 1.100.0 | |
+| Vitest | 5.1.2 | |
+| Playwright | 1.66.1 | Chromium for behaviour, WebKit for the layout check |
 
 `tsify-next`, which two surveyed projects use, has had no release since April 2025
 and is not used.
@@ -636,11 +651,14 @@ and is not used.
 
 **Budgets.** Set from the first measurement, then only tightened: the compressed
 size of the WebAssembly file, launch to a usable board, and one `apply` call
-(starting target: under 2 ms in the browser test).
+(starting target: under 2 ms in the browser test). The numbers live in
+`tools/budgets.json`. The size and launch budgets stay unset until the MVP's code is
+in, so a skeleton's number does not become a ceiling that then has to be raised; the
+gate reports both meanwhile.
 
 **The ratchet.** Three numbers that may only move one way: the test count may not
 fall, the count of `#[expect]` suppressions may not rise, a budget may not be
-raised. The gate scripts are not edited without the owner saying so.
+raised. The floors live in `tools/ratchet.json`; `gates.ps1 full -Bump` raises them. The gate scripts are not edited without the owner saying so.
 
 **Testing ladder.**
 
@@ -736,30 +754,87 @@ reason above.
 
 ### Hosting
 
-Static files on Vercel. `vercel.json` sets the content type for `.wasm` explicitly
+Static files on Vercel. `shell/public/vercel.json` travels into the built folder. It
+sets the content type for `.wasm` explicitly, lets hashed assets be cached for good,
 and stops the service worker file being cached.
 
-## 9. Staging
+### GitHub, CI and release (D45)
 
-Each stage ends with something in her hands and a short note of what she said.
+- **Repository.** Private, under the owner's account, `origin` the only remote.
+  `reference/` stays gitignored. No pull requests: one person, so CI runs on every push.
+- **CI.** One workflow on a Linux runner runs `tools/gates.ps1` under PowerShell, so
+  the script stays cross-platform. A push to a branch runs the fast gate; a push to
+  `main` and every tag run the full gate. Tool versions are the pins in §7.
+- **The shipped bank is committed**, so CI validates it and never needs the 32 MB
+  source bank.
+- **Vercel's Git integration stays off**, so Vercel never tries to compile Rust (D20).
+  CI builds, then uploads `shell/dist` with the Vercel CLI.
+- **Preview and production.** A push to `main` deploys a preview: the staging copy,
+  and the one the owner's iPhone opens. A tag `v0.x.y` deploys to production. Her
+  phone only ever sees tagged releases.
+- **The version** is the tag, stamped into the build and shown on the panel and in the
+  menu, so she can read it out. Anything else names its commit.
+- **A red gate stops the deploy.** Nothing reaches Vercel from a failed run.
+- **Rollback** is Vercel's promote of the previous deployment. It is safe only while
+  the save format has not changed; after a format change, fix forward.
+- **The production address is chosen before she adds the app to her Home Screen.**
+  Saved games belong to the address, so changing it later starts her from empty.
 
-| Stage | She gets | Built | Done when |
+## 9. The build plan (D42 to D44)
+
+Signed off by the owner on 28 Dec 2026. It replaces the six stages of draft 4. The
+order changed for one reason: her phone is not available for a spike, so the touch
+layer is built first from the documentation and desktop tests, checked once on the
+owner's iPhone, and judged by her at the MVP. If it is wrong on iOS, the rework is
+confined to `shell/src/touch/`.
+
+**Phase 1: the skeleton. One author, serial.** Everything a lane would otherwise
+have to agree on with another lane.
+
+| Piece | What it settles |
+| --- | --- |
+| Toolchain proof | One tap goes through `apply` and paints a digit, on the pinned versions |
+| The contract as code | Engine types, the board, one technique as the worked example, the state and the commands, the generated TypeScript types |
+| The checks | `gates.ps1`, the lint limits, the boundary canary, the brute-force solver, the command-script runner, the browser-test harness |
+| Touch | The touch layer, the hit arithmetic, the layout, the panel, D23 both ways behind a switch |
+| CI and the first preview | The gate on GitHub, and a URL for the phone check |
+
+**Phase 2: the lanes. One agent and one worktree each.** A lane owns a folder and
+is proved by its own tests. No lane edits `tools/`, `.github/`, a manifest
+(`Cargo.toml`, `package.json`, the lock files) or `shell/src/main.ts`; a lane that
+needs one of those changed says so in its report. Lanes are merged into `main` one at
+a time, with the gate run before the next.
+
+| Wave | Lane | Owns | Proved by |
 | --- | --- | --- | --- |
-| 0 | A throwaway page: a grid, a digit row, a switch | Plain HTML, CSS and TypeScript on Vercel. No Rust, no gates. The touch layer of §6 | Every question in the spike list below has an answer in `docs/spike-results.md`, and she has picked D23 |
-| 1 | A playable grid: answers, notes, undo, erase, both themes, one fixed puzzle from the public bank | `game` without hints, `wasm`, the shell's render, touch and input, the panel, the fast gate | She plays a whole game on her phone; the panel shows touch-to-paint and `apply` times |
-| 2 | Master and Extreme, both mistake modes, timer, restart, saves and resumes, offline, updates | `engine` to pairs with grader and solver, `bankgen`, the three storage keys, the service worker, the full gate | A game survives a force-quit; the app opens in flight mode; a new deploy arrives without interrupting play |
-| 3 | Hints that explain the next step | The hint chain, `RequestHint`, `explain` for six techniques | She has read every template and a hint on a real game makes sense to her |
-| 4 | Level 7, then level 8 | Triples and X-Wing, then XY-Wing and Swordfish, each with words | Each level has 500 puzzles and she has tried it |
-| 5 | Whatever she asks for | | |
+| 1 | Engine: five more techniques, `depends_on`, the hint chain | `crates/engine/` | Technique tests, the invariant on the bank sample, hint tests |
+| 1 | Reducer: the entry rules, undo, erase, the clock, both mistake modes, restart, save and load | `crates/game/` | Command scripts, saved-game fixtures |
+| 1 | Screens: themes, the menu, pause, the end screens, the record page | `shell/src/render/` | Unit tests on the paint functions; screenshots at phone size |
+| 1 | Storage: the three keys, the bank reader and picker, records, settings | `shell/src/persistence/`, `shell/src/bank/` | Unit tests |
+| 1 | Offline and updates: the service worker, the update flow | `shell/src/sw.ts`, `shell/src/update.ts` | An offline launch and a two-build update, in the browser |
+| 2 | `bankgen` and the level table | `crates/bankgen/`, `shell/public/bank/` | Bank validation, the agreement table |
+| 2 | The hint command and its words | `crates/game/`, `shell/src/hints/` | Hint tests, an exhaustive switch |
+| 2 | A whole game by taps | `shell/tests/e2e/` | The full gate |
 
-Read before each stage: 0 and 1, `reuse/ios-touch.md` and `reuse/input-model.md`;
-1, `reuse/rust-ts-boundary.md`; 2, `reuse/engine-pencil-puzzles.md`,
-`reuse/puzzle-bank-and-levels.md` and `reuse/offline-updates-saving.md`; 3,
-`reuse/hints-and-wording.md`. Always with `reuse/README.md` open.
+**Phase 3: integration. One author, serial.** The wiring in `main.ts`, the full gate,
+the budgets set from the first whole measurement, one cold review, the first tagged
+release, and the phone checklist on her phone.
 
-### The Stage 0 spike list
+**Where parallel work does not pay**, and is not used: one agent per technique (the
+six are a few hundred lines with one fixed search order; it does pay for levels 7 and
+8), the touch layer (an agent cannot test feel), and the gates (the checked party does
+not write the checker).
 
-Only her phone can answer these. Each gets a line in `docs/spike-results.md`.
+**Testing without the phone.** Native Rust tests carry most of the correctness.
+Chromium with touch on, at 402 × 874, covers play, resume, offline and updates. WebKit
+gets one layout check; it is the desktop build, not iOS Safari. There is no iOS
+emulator on Windows and Docker does not provide one.
+
+### The phone checklist
+
+Only a phone can answer these. The owner's iPhone answers them first, from the
+preview URL: the panel's Copy button gives the numbers. Her phone confirms them at
+the MVP, and she picks D23. Each gets a line in `docs/spike-results.md`.
 
 1. With the magnifier guard on, does `pointerdown` still fire and paint the press?
 2. Are double-tap zoom, pinch, the magnifier, the long-press menu and rubber-band
@@ -783,9 +858,8 @@ Only her phone can answer these. Each gets a line in `docs/spike-results.md`.
 - How long the engine takes to load on a cold start.
 - Whether a version already waiting at a cold start is noticed straight away.
 - Whether removing the Home Screen icon wipes her saved data.
-- Whether the owner has an iPhone or a Mac to test on between her sessions.
-- How `ts-rs` 12 and `vite-plugin-pwa` 2 behave: both are pinned from their
-  registries, neither has been built with here.
+- How `vite-plugin-pwa` 2 behaves: it is pinned from its registry and has not been
+  built with here.
 - Everything in the spike list.
 
 ## 11. What the cold review changed
@@ -859,3 +933,25 @@ in each file. No quoted code was wrong and no licence rule was broken.
 | Arming a digit inside the reducer | Shell state until she chooses D32 |
 | Commands that say "follow the mode" or "the opposite kind" | The shell sends the kind outright; the reducer stays free of gesture logic |
 | An extra plugin to bust the cache | Workbox already does it |
+
+## 13. What the first build changed
+
+The skeleton was built on 28 Dec 2026. Each line is something the design said, or
+left open, that building it settled.
+
+| Finding | Change |
+| --- | --- |
+| `typescript-eslint` does not support TypeScript 7 | §7: Oxlint enforces the same limits |
+| `wasm-opt` rejects the compiler's default WebAssembly features, and `strip = true` removes the section `wasm-bindgen` reads | `crates/wasm/Cargo.toml` names each feature; the release profile strips debug information only |
+| Nothing can be unwrapped outside tests, and writing JSON can in principle fail | §3: `load` returns a `Result`, like `apply` |
+| The two boundary functions could only be tested in a browser | §3: they are `game::apply_json` and `game::load_json`; the binding forwards |
+| `House::Row(u8)` could hold 12 | §4: `HouseIndex`, the same JSON |
+| A command needed a place for `nowMs` beside thirteen kinds of action | §5: `{ nowMs, action }` |
+| Two grids made one command twenty times the size of the others | `NewGame` is boxed inside `Action`; the JSON is unchanged |
+| Helpers in a `tests/` folder are linted as production code | Reducer scenarios are one test binary, `tests/scenarios/`, with `support` behind `#[cfg(test)]` |
+| WebKit does not treat a flex basis as a definite height, so the key rows collapsed to their text | The bands have explicit heights. The WebKit layout check found it and now asserts it |
+| `vercel.json` has to be inside the folder that is deployed | It lives in `shell/public/` |
+| A size budget taken from a skeleton would have to be raised | §7: size and launch budgets are set in Phase 3 |
+
+Measured on the skeleton: the WebAssembly file is 191 KB, 73 KB compressed; one
+`apply` call takes about 0.02 ms in Node; the release bundle is 14 KB of script.

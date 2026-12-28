@@ -1,0 +1,15 @@
+# The canary. It breaks the boundary rule on purpose: it depends on `engine`
+# and on a web crate. tools/gates.ps1 runs its boundary check on this crate
+# and fails unless the check goes red here. It is never built or shipped.
+[package]
+name = "canary"
+version = "0.0.0"
+edition = "2024"
+publish = false
+
+# Its own workspace, so it is no part of the real one.
+[workspace]
+
+[dependencies]
+engine = { path = "../../crates/engine" }
+js-sys = "0.3"

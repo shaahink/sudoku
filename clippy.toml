@@ -1,0 +1,10 @@
+# The shape limits (design.md §7). Clippy's defaults are 100 lines, 7 arguments
+# and nesting off, so the numbers live here and the levels in Cargo.toml.
+too-many-lines-threshold = 40
+too-many-arguments-threshold = 5
+excessive-nesting-threshold = 4
+
+allow-unwrap-in-tests = true
+allow-expect-in-tests = true
+allow-panic-in-tests = true
+allow-dbg-in-tests = true
