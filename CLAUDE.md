@@ -15,14 +15,14 @@ WebAssembly under a TypeScript shell, hosted on Vercel, fully offline.
 4. `docs/calibration.md` and `docs/reference-app.md` — the evidence behind the
    levels and the flows.
 
-## State (28 Dec 2026)
+## State (29 Dec 2026)
 
 Design at draft 5. Phases 1 and 2 of the build plan are merged (design.md §9) and
 the app is wired: it starts from her saved game or the level choice, deals puzzles
 from the shipped bank (500 Master, 500 Extreme), plays by the whole of §5 with
-hints, saves after every command, works offline and updates when she leaves and
-returns. The whole-game browser tests, the budgets and one cold review are done (its
-fixes are in). Left: the phone checklist (design.md §9), and levels 7 and 8.
+hints and all three ways of treating mistakes (D46), saves after every command, works
+offline and updates when she leaves and returns. The whole-game browser tests, the
+budgets and one cold review are done (its fixes are in). Left: the phone checklist (design.md §9), and levels 7 and 8.
 
 ## Working here
 
@@ -43,7 +43,8 @@ fixes are in). Left: the phone checklist (design.md §9), and levels 7 and 8.
 - **Decisions have a status.** LOCKED is not relitigated. PROPOSED is built on and
   challenged in review, not in a diff. OPEN never blocks code: build the strawman.
 - **No guide highlights.** No matching-digit tint, no bold matching notes, no
-  conflict markers. A hint may mark the cells it is explaining, and nothing else may.
+  conflict markers but the one she asked for: with mistakes off she can have repeated
+  digits in red (D46). A hint may mark the cells it is explaining, and nothing else may.
 - **Own game, not a copy.** No Sudoku.com name, artwork, layout assets or puzzle
   grids, in the app or in a committed test. Transcribed grids in
   `reference/puzzles/` are calibration data only.
@@ -58,5 +59,7 @@ fixes are in). Left: the phone checklist (design.md §9), and levels 7 and 8.
   Several had a major release in 2026.
 - **Docs change in the same commit as the behaviour they describe.**
 - **No personal details about her in any file.** She is "she" or "the player".
-- `origin` is a private GitHub repository and the only remote. Never make it public
-  and never add another. A push to `main` deploys a preview; a `v*` tag deploys to her.
+- `origin` is a public GitHub repository (the owner's decision, 29 Dec 2026) and the
+  only remote: everything committed can be read by anyone. Never add another remote.
+- A push to `main` is meant to deploy a preview and a `v*` tag to deploy to her. CI
+  skips both until a `VERCEL_TOKEN` secret is set (design.md §8).

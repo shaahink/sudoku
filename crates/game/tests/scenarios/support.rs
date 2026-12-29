@@ -57,11 +57,13 @@ pub fn notes(digits: &[u8]) -> Candidates {
 #[derive(Clone, Copy, Debug, Default)]
 pub struct Modes {
     pub mistakes_on: bool,
+    pub repeats_shown: bool,
     pub hints_on: bool,
 }
 
-pub const CHECKED: Modes = Modes { mistakes_on: true, hints_on: true };
-pub const UNCHECKED: Modes = Modes { mistakes_on: false, hints_on: true };
+pub const CHECKED: Modes = Modes { mistakes_on: true, repeats_shown: false, hints_on: true };
+pub const UNCHECKED: Modes = Modes { mistakes_on: false, repeats_shown: false, hints_on: true };
+pub const REPEATS: Modes = Modes { repeats_shown: true, ..UNCHECKED };
 
 pub fn fixture_game(modes: Modes) -> NewGame {
     NewGame {
@@ -70,6 +72,7 @@ pub fn fixture_game(modes: Modes) -> NewGame {
         givens: givens(),
         solution: solution(),
         mistakes_on: modes.mistakes_on,
+        repeats_shown: modes.repeats_shown,
         hints_on: modes.hints_on,
     }
 }

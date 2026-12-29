@@ -21,6 +21,8 @@ export interface Settings {
   readonly v: 1;
   readonly theme: ThemeChoice;
   readonly mistakesOn: boolean;
+  /** With mistakes off: a digit already in its row, column or box still shows red. */
+  readonly repeatsShown: boolean;
   readonly hintsOn: boolean;
 }
 
@@ -28,6 +30,7 @@ export const DEFAULT_SETTINGS: Settings = {
   v: 1,
   theme: "system",
   mistakesOn: true,
+  repeatsShown: false,
   hintsOn: true,
 };
 

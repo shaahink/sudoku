@@ -41,7 +41,7 @@ export interface Session {
   show(): void;
 }
 
-type SettingRequest = Extract<ScreenRequest, { type: "setTheme" | "setMistakes" | "setHints" }>;
+type SettingRequest = Extract<ScreenRequest, { type: "setTheme" | "setMistakes" | "setRepeats" | "setHints" }>;
 type GameRequest = Extract<ScreenRequest, { type: "pause" | "resume" | "dismissHint" }>;
 
 const TO_THE_GAME: readonly ScreenRequest["type"][] = ["pause", "resume", "dismissHint"];
@@ -181,6 +181,8 @@ class LiveSession implements Session {
       this.deps.applyTheme(request.theme);
     } else if (request.type === "setMistakes") {
       settings.update({ ...settings.current(), mistakesOn: request.on });
+    } else if (request.type === "setRepeats") {
+      settings.update({ ...settings.current(), repeatsShown: request.on });
     } else {
       settings.update({ ...settings.current(), hintsOn: request.on });
     }

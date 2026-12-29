@@ -15,6 +15,7 @@ pub fn is_consistent(state: &State) -> bool {
         && puzzle::check(&state.givens, &state.solution).is_ok()
         && Cell::all()
             .all(|cell| may_hold(state, cell, state.answers.get(cell), state.notes.get(cell)))
+        && !(state.mistakes_on && state.repeats_shown)
         && counts_fit(state)
         && phase_fits(state)
         && undo_fits(state)

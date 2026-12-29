@@ -1,6 +1,6 @@
 # Design
 
-Draft 5, 28 Dec 2026. This is the document a fresh session builds from.
+Draft 5, 28 Dec 2026, amended 29 Dec 2026 (D45, D46). This is the document a fresh session builds from.
 
 - Draft 2 merged a cold review (§11).
 - Draft 3 added the owner's decisions and a survey of existing projects (`prior-art.md`).
@@ -84,7 +84,8 @@ analytics, no settings she did not ask for, no tablet or desktop layout.
 | D42 | Built in three phases: a serial skeleton, parallel lanes by agents in worktrees, a serial integration (§9). D5 holds: ordinary sessions, no Conductor | LOCKED |
 | D43 | The first phone check is on the owner's iPhone, once the touch page is deployed. Her phone sees the MVP, not a spike | LOCKED |
 | D44 | The MVP is Stages 1 to 3 of draft 4 for Master and Extreme, hints included. Levels 7 and 8 follow | LOCKED |
-| D45 | A private GitHub repository, CI on every push, a preview deploy from `main`, a production deploy from a `v*` tag (§8) | LOCKED |
+| D45 | A GitHub repository, public since 29 Dec 2026 by the owner's decision, CI on every push, a preview deploy from `main`, a production deploy from a `v*` tag (§8) | LOCKED |
+| D46 | With mistakes off she chooses whether a digit already in its row, column or box shows red. Only repeats, never "not the solution", so unlimited tries give nothing away (§5) | LOCKED |
 
 Dropped: **D33, haptics.** iOS Safari has no vibration API and the hidden-switch
 workaround is reported patched in iOS 26.5. Revisit only if iOS ships a supported way.
@@ -377,6 +378,7 @@ One JSON object. Field names are camelCase on the TypeScript side.
 | `selected` | A cell or nothing |
 | `notesMode` | Whether a plain digit tap pencils |
 | `mistakesOn`, `hintsOn` | The two modes, fixed when the game starts |
+| `repeatsShown` | With mistakes off, whether a repeated digit shows red. Fixed with the modes, and never true with mistakes on. A save without it reads as off, so the format is still 1 |
 | `mistakes`, `hintsUsed` | Counts |
 | `elapsedMs`, `lastMs` | The clock (below) |
 | `undo` | A stack of at most 200 steps, each holding what changed |
@@ -389,7 +391,7 @@ A cell holds an answer or notes, never both.
 Every command carries `nowMs`. As JSON a command is `{ nowMs, action }`, and the
 action is tagged by `type`, for example `{ "type": "enter", "digit": 5, "kind": "answer" }`.
 
-`NewGame { level, puzzleId, givens, solution, mistakesOn, hintsOn }` ·
+`NewGame { level, puzzleId, givens, solution, mistakesOn, repeatsShown, hintsOn }` ·
 `SelectCell { cell }` · `Enter { digit, kind }` where `kind` is `answer` or `note` ·
 `Erase` · `ToggleNotesMode` · `Undo` · `RequestHint` · `DismissHint` · `Restart` ·
 `Pause` · `Resume` · `Suspend` · `Wake`
@@ -409,7 +411,12 @@ Rules marked † are strawmen she has not been asked about (D39).
   up notes, because it is not a fact. It does replace the notes in its own cell,
   and Undo brings them back.
 - **Answer, mistakes off.** Nothing is compared with the solution until the grid
-  is full and correct. A full but wrong grid gives no signal.
+  is full and correct. Nothing is counted, and a full but wrong grid gives no message.
+- **Repeats in red (D46).** With mistakes off and `repeatsShown`, an answer of hers
+  that equals another digit in its row, column or box is red for as long as that is
+  so. Two of her answers that repeat each other are both red; a given never is. A
+  digit that is a repeat when entered does not clean up notes, like a red digit with
+  mistakes on.
 - **Notes clean-up.** Otherwise an answer clears that digit from the notes in its
   row, column and box, and clears the cell's own notes.
 - † Entering the answer a cell already shows clears it. No mistake is counted.
@@ -420,7 +427,7 @@ Rules marked † are strawmen she has not been asked about (D39).
 - **Erase** clears whatever the selected cell holds, in one step.
 - **Undo** takes back one `Enter` or `Erase`, restoring answers and notes exactly,
   including cleaned-up notes. A counted mistake stays counted.
-- **Restart** keeps the puzzle and the two modes, clears her work, the selection
+- **Restart** keeps the puzzle and its modes, clears her work, the selection
   and notes mode, and resets the clock and the counts.
   The shell sends a restart as `NewGame` with the same puzzle, so a changed mode
   applies.
@@ -489,7 +496,8 @@ Cells and digit keys tile their surface edge to edge, so the usual 44 pt minimum
 does not apply to them: nine 44 pt cells would not fit the screen. It does apply
 to the tools row and the menu.
 
-Restart, new game, theme and the two modes live behind the one menu button. Restart
+Restart, new game, theme and the modes live behind the one menu button. "Repeats in
+red" is offered there only while mistakes are off. Restart
 asks once before clearing her work. A mode change takes effect at the next new game
 or restart. The Restart on the lost screen asks too: it sits where the digit
 keys were, under the finger that just lost the game. Turned sideways, the app shows the same portrait layout centred; it
@@ -591,8 +599,9 @@ every template before it ships.
 
 ### What is never drawn
 
-A matching-digit tint, bold matching notes, a conflict marker, a score, a
-celebration overlay.
+A matching-digit tint, bold matching notes, a score, a celebration overlay. Nor a
+conflict marker, unless she has chosen repeats in red (D46), and then only the red
+digit itself.
 
 ## 7. Harness
 
@@ -745,7 +754,7 @@ one note per idea, not in code comments. Comments say why, never what.
 | --- | --- | --- |
 | `sudoku.game` | The state JSON, exactly as `apply` returned it | `game` (Rust) |
 | `sudoku.records` | Per level: ids played, games finished, best time | The shell |
-| `sudoku.settings` | Theme, mistakes on or off, hints on or off | The shell |
+| `sudoku.settings` | Theme, mistakes on or off, repeats in red on or off, hints on or off | The shell |
 
 - Three keys, so a bad migration of one cannot take the others. Each carries a
   version number.
@@ -829,7 +838,7 @@ and stops the service worker file being cached.
 
 ### GitHub, CI and release (D45)
 
-- **Repository.** Private, under the owner's account, `origin` the only remote.
+- **Repository.** Public, under the owner's account, `origin` the only remote.
   `reference/` stays gitignored. No pull requests: one person, so CI runs on every push.
 - **CI.** One workflow on a Linux runner runs `tools/gates.ps1` under PowerShell, so
   the script stays cross-platform. A push to a branch runs the fast gate; a push to
@@ -843,6 +852,10 @@ and stops the service worker file being cached.
   phone only ever sees tagged releases.
 - **The version** is the tag, stamped into the build and shown on the panel and in the
   menu, so she can read it out. Anything else names its commit.
+- **The deploy step needs a `VERCEL_TOKEN` secret in the repository, and none is set
+  yet.** Until then CI runs the gate and skips the deploy, and a release is uploaded
+  from the owner's machine once the tag's gate is green: a build with `APP_VERSION`
+  set to the tag, then `vercel deploy shell/dist --prod`.
 - **A red gate stops the deploy.** Nothing reaches Vercel from a failed run.
 - **Rollback** is Vercel's promote of the previous deployment. It is safe only while
   the save format has not changed; after a format change, fix forward.

@@ -32,6 +32,7 @@ export const WORDS = {
   lostDetail: "This game is over.",
   time: "Time",
   mistakes: "Mistakes",
+  repeats: "Repeats in red",
 
   newGame: "New game",
   newGameEndsThis: "Choosing a level ends the game you are playing.",

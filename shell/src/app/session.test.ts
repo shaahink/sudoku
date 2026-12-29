@@ -121,10 +121,11 @@ describe("pages and the clock", () => {
     session.request({ type: "open", overlay: { kind: "menu" } });
 
     session.request({ type: "setMistakes", on: false });
+    session.request({ type: "setRepeats", on: true });
     session.request({ type: "setHints", on: false });
     session.request({ type: "setTheme", theme: "light" });
 
-    expect(rig.settings.current()).toEqual({ ...DEFAULT_SETTINGS, mistakesOn: false, hintsOn: false, theme: "light" });
+    expect(rig.settings.current()).toEqual({ ...DEFAULT_SETTINGS, mistakesOn: false, repeatsShown: true, hintsOn: false, theme: "light" });
     expect(rig.themes).toEqual(["light"]);
     expect(session.pageOpen()).toBe(true);
     expect(rig.sent).toEqual(["suspend"]);

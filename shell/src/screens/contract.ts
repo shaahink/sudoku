@@ -41,6 +41,7 @@ export type ScreenRequest =
   | { readonly type: "dismissHint" }
   | { readonly type: "setTheme"; readonly theme: ThemeChoice }
   | { readonly type: "setMistakes"; readonly on: boolean }
+  | { readonly type: "setRepeats"; readonly on: boolean }
   | { readonly type: "setHints"; readonly on: boolean }
   /** Sent at lift, so the clipboard accepts it as a user action. */
   | { readonly type: "copyRecords" }
@@ -62,6 +63,7 @@ const STAYS_OPEN: Readonly<Record<ScreenRequest["type"], boolean>> = {
   dismissHint: false,
   setTheme: true,
   setMistakes: true,
+  setRepeats: true,
   setHints: true,
   copyRecords: true,
   reload: true,

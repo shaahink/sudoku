@@ -87,6 +87,7 @@ export function savedGame(changes: Partial<State> = {}): State {
     selected: null,
     notesMode: false,
     mistakesOn: true,
+    repeatsShown: false,
     hintsOn: true,
     mistakes: 0,
     hintsUsed: 0,

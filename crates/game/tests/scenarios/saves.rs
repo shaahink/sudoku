@@ -1,6 +1,6 @@
 //! What `load` makes of a stored string (design.md §8, "Saving").
 
-use crate::support::{CHECKED, Script, UNCHECKED, cell, empties, givens, notes, solution};
+use crate::support::{CHECKED, REPEATS, Script, UNCHECKED, cell, empties, givens, notes, solution};
 use engine::Technique;
 use game::{Hint, LoadProblem, Phase, State, load};
 use serde_json::{Value, json};
@@ -33,9 +33,11 @@ fn the_version_1_save_still_loads() {
 }
 
 #[test]
-fn loading_and_saving_the_version_1_save_changes_nothing() {
+fn loading_and_saving_the_version_1_save_only_adds_the_newer_field() {
     let state = load(Some(VERSION_1)).state;
-    assert_eq!(serde_json::to_string(&state).unwrap(), VERSION_1.trim_end());
+    let on = r#""mistakesOn":true,"#;
+    let expected = VERSION_1.trim_end().replace(on, &format!(r#"{on}"repeatsShown":false,"#));
+    assert_eq!(serde_json::to_string(&state).unwrap(), expected);
 }
 
 fn saved(script: &Script) -> Value {
@@ -100,7 +102,7 @@ fn with_char(grid: &Value, at: usize, digit: &str) -> Value {
 #[test]
 fn a_save_that_contradicts_itself_is_inconsistent() {
     type Edit = fn(&mut Value);
-    let edits: [(&str, Edit); 15] = [
+    let edits: [(&str, Edit); 16] = [
         ("a given is not the solution's", |s| s["givens"] = with_char(&s["givens"], 4, "6")),
         ("the solution has a hole", |s| s["solution"] = with_char(&s["solution"], 0, "0")),
         ("an answer on a given", |s| s["answers"] = with_char(&s["answers"], 4, "5")),
@@ -113,6 +115,7 @@ fn a_save_that_contradicts_itself_is_inconsistent() {
             s["lastMs"] = Value::Null;
         }),
         ("mistakes counted with mistakes off", |s| s["mistakesOn"] = json!(false)),
+        ("repeats shown with mistakes on", |s| s["repeatsShown"] = json!(true)),
         ("a fourth hint", |s| s["hintsUsed"] = json!(4)),
         ("a hint with hints off", |s| {
             s["hintsOn"] = json!(false);
@@ -172,6 +175,8 @@ fn a_save_in_each_phase_comes_back_as_it_was() {
         let state = Script::in_phase(phase).state;
         assert_eq!(load(Some(&serde_json::to_string(&state).unwrap())).state, state);
     }
+    let repeats = Script::new_game(REPEATS).select(0).answer(5).state;
+    assert_eq!(load(Some(&serde_json::to_string(&repeats).unwrap())).state, repeats);
     let suspended = Script::new_game(CHECKED).send(game::Action::Suspend).state;
     assert_eq!(load(Some(&serde_json::to_string(&suspended).unwrap())).state, suspended);
 }

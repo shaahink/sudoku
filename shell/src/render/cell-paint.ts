@@ -4,8 +4,8 @@
  *
  * Only the selected cell with its row, column and box, and the cells the hint on
  * show cites, are marked. There is no
- * matching-digit tint, no bold matching note and no conflict marker
- * (design.md §6, "What is never drawn").
+ * matching-digit tint and no bold matching note (design.md §6, "What is never
+ * drawn"). A repeated digit is red only when she asked for that (D46).
  */
 
 import type { State } from "../generated/State";
@@ -43,9 +43,28 @@ export function paintOf(state: State, index: number, candidates?: number): CellP
   if (answer === 0) {
     return { digit: 0, kind: "empty", notes: state.notes[index] ?? 0, mark };
   }
-  // A wrong digit shows only with mistakes on. With them off, nothing is checked.
-  const wrong = state.mistakesOn && answer !== digitAt(state.solution, index);
-  return { digit: answer, kind: wrong ? "wrong" : "answer", notes: 0, mark };
+  return { digit: answer, kind: showsRed(state, index, answer) ? "wrong" : "answer", notes: 0, mark };
+}
+
+/**
+ * With mistakes on, a digit that is not the solution's. With them off, at most
+ * a digit that repeats, so that trying digits never gives an answer away.
+ */
+function showsRed(state: State, index: number, answer: number): boolean {
+  if (state.mistakesOn) {
+    return answer !== digitAt(state.solution, index);
+  }
+  return state.repeatsShown && isRepeated(state, index, answer);
+}
+
+function isRepeated({ givens, answers }: State, index: number, digit: number): boolean {
+  for (let other = 0; other < 81; other += 1) {
+    const holds = digitAt(givens, other) === digit || digitAt(answers, other) === digit;
+    if (holds && other !== index && sharesHouse(index, other)) {
+      return true;
+    }
+  }
+  return false;
 }
 
 function markOf(selected: number | null, index: number): CellPaint["mark"] {

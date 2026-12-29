@@ -48,7 +48,8 @@ fn is_settled(state: &State, cell: Cell) -> bool {
 fn answer(state: &mut State, cell: Cell, digit: Digit) {
     let is_mistake = state.mistakes_on && state.solution.get(cell) != Some(digit);
     let mut writes = vec![CellChange { cell, answer: Some(digit), notes: Candidates::EMPTY }];
-    if !is_mistake {
+    // A digit that shows red is not a fact, so it takes no notes with it.
+    if !is_mistake && !is_shown_repeat(state, cell, digit) {
         writes.extend(cleaned_peers(state, cell, digit));
     }
     write(state, writes);
@@ -57,6 +58,15 @@ fn answer(state: &mut State, cell: Cell, digit: Digit) {
     } else if state.is_solved() {
         finish(state, Phase::Won);
     }
+}
+
+/// Mistakes are off, repeats show red, and this digit already stands in the
+/// cell's row, column or box. The solution is not consulted.
+fn is_shown_repeat(state: &State, cell: Cell, digit: Digit) -> bool {
+    state.repeats_shown
+        && peers(cell)
+            .into_iter()
+            .any(|peer| state.givens.get(peer).or(state.answers.get(peer)) == Some(digit))
 }
 
 /// The notes that lose this digit because it now stands in their row, column or box.

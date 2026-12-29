@@ -39,9 +39,10 @@ describe("newGameAction", () => {
       givens: second.givens,
       solution: second.solution,
       mistakesOn: true,
+      repeatsShown: false,
       hintsOn: false,
     });
-    const other = { ...settings, mistakesOn: false, hintsOn: true };
-    expect(newGameAction(second, "extreme", other)).toMatchObject({ mistakesOn: false, hintsOn: true });
+    const other = { ...settings, mistakesOn: false, repeatsShown: true, hintsOn: true };
+    expect(newGameAction(second, "extreme", other)).toMatchObject({ mistakesOn: false, repeatsShown: true, hintsOn: true });
   });
 });

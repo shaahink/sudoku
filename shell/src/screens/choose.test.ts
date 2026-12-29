@@ -59,6 +59,11 @@ describe("screenIdOf", () => {
   });
 });
 
+function menuWith(mistakesOn: boolean): Screen {
+  const settings = { ...DEFAULT_SETTINGS, mistakesOn, repeatsShown: true };
+  return shown(sampleInput(midGame(), { kind: "menu" }, { settings }));
+}
+
 describe("the menu", () => {
   it("offers everything once, in order", () => {
     expect(labels(shown(sampleInput(midGame(), { kind: "menu" })))).toEqual([
@@ -79,7 +84,13 @@ describe("the menu", () => {
   it("marks the settings she has", () => {
     const settings = { ...DEFAULT_SETTINGS, theme: "light", mistakesOn: false } as const;
     const menu = shown(sampleInput(midGame(), { kind: "menu" }, { settings }));
-    expect(chosen(menu)).toEqual({ Theme: ["Light"], Mistakes: ["Off"], Hints: ["On"] });
+    expect(chosen(menu)).toEqual({ Theme: ["Light"], Mistakes: ["Off"], "Repeats in red": ["Off"], Hints: ["On"] });
+  });
+
+  it("offers repeats in red only while mistakes are off", () => {
+    expect(chosen(menuWith(false))).toMatchObject({ "Repeats in red": ["On"] });
+    expect(chosen(menuWith(true))).not.toHaveProperty("Repeats in red");
+    expect(requests(menuWith(false))).toContainEqual({ type: "setRepeats", on: false });
   });
 
   it("shows her settings, not the modes of the game in progress", () => {

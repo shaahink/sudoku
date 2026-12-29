@@ -15,7 +15,7 @@ export function pickPuzzle(puzzles: readonly BankPuzzle[], played: readonly stri
   return puzzle === undefined ? { type: "runOut" } : { type: "picked", puzzle };
 }
 
-/** The two modes are taken from the settings now and stay fixed for this game. */
+/** The modes are taken from the settings now and stay fixed for this game. */
 export function newGameAction(puzzle: BankPuzzle, level: LevelId, settings: Settings): Action {
   return {
     type: "newGame",
@@ -24,6 +24,7 @@ export function newGameAction(puzzle: BankPuzzle, level: LevelId, settings: Sett
     givens: puzzle.givens,
     solution: puzzle.solution,
     mistakesOn: settings.mistakesOn,
+    repeatsShown: settings.repeatsShown,
     hintsOn: settings.hintsOn,
   };
 }

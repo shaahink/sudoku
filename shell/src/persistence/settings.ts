@@ -30,6 +30,7 @@ export function parseSettings(text: string): Parsed<Settings> {
     v: DEFAULT_SETTINGS.v,
     theme: theme ?? DEFAULT_SETTINGS.theme,
     mistakesOn: flag(fields["mistakesOn"], DEFAULT_SETTINGS.mistakesOn),
+    repeatsShown: flag(fields["repeatsShown"], DEFAULT_SETTINGS.repeatsShown),
     hintsOn: flag(fields["hintsOn"], DEFAULT_SETTINGS.hintsOn),
   };
   const sound = Object.entries(value).every(([name, used]) => fields[name] === used);

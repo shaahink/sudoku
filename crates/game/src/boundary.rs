@@ -59,7 +59,7 @@ mod tests {
             "000050000000206000064000390045000810000020000000107000053000980090804060100030004";
         format!(
             r#"{{"nowMs":1,"action":{{"type":"newGame","level":"master","puzzleId":"p",
-            "givens":"{givens}","solution":"{solution}","mistakesOn":true,"hintsOn":true}}}}"#
+            "givens":"{givens}","solution":"{solution}","mistakesOn":true,"repeatsShown":false,"hintsOn":true}}}}"#
         )
     }
 

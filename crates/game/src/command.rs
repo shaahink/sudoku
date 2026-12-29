@@ -42,7 +42,7 @@ pub enum Action {
     Wake,
 }
 
-/// Which puzzle to start, and the two modes, fixed until the next new game.
+/// Which puzzle to start, and its modes, fixed until the next new game.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
 #[ts(export)]
@@ -52,6 +52,8 @@ pub struct NewGame {
     pub givens: Grid,
     pub solution: Grid,
     pub mistakes_on: bool,
+    /// Means something only with mistakes off.
+    pub repeats_shown: bool,
     pub hints_on: bool,
 }
 

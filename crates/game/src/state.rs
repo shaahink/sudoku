@@ -37,6 +37,10 @@ pub struct State {
     /// Whether a plain digit tap pencils.
     pub notes_mode: bool,
     pub mistakes_on: bool,
+    /// Mistakes are off, and an answer that repeats a digit in its row, column
+    /// or box still shows red. Saves from before v0.2.0 do not have it.
+    #[serde(default)]
+    pub repeats_shown: bool,
     pub hints_on: bool,
     pub mistakes: u8,
     pub hints_used: u8,
@@ -63,6 +67,7 @@ impl State {
             selected: None,
             notes_mode: false,
             mistakes_on: false,
+            repeats_shown: false,
             hints_on: false,
             mistakes: 0,
             hints_used: 0,

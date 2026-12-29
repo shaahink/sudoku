@@ -18,6 +18,7 @@ function state(changes: Partial<State> = {}): State {
     selected: null,
     notesMode: false,
     mistakesOn: false,
+    repeatsShown: false,
     hintsOn: false,
     mistakes: 0,
     hintsUsed: 0,
@@ -31,6 +32,11 @@ function state(changes: Partial<State> = {}): State {
 
 function withAnswer(index: number, digit: number): string {
   return "0".repeat(index) + String(digit) + "0".repeat(80 - index);
+}
+
+/** How a digit in cell 0 looks when repeats show red. */
+function kindWithRepeatsShown(digit: number): string {
+  return paintOf(state({ answers: withAnswer(0, digit), repeatsShown: true }), 0).kind;
 }
 
 describe("digitAt", () => {
@@ -59,6 +65,20 @@ describe("paintOf", () => {
   it("shows a wrong answer as wrong only when mistakes are on", () => {
     expect(paintOf(state({ answers: withAnswer(0, 1), mistakesOn: true }), 0).kind).toBe("wrong");
     expect(paintOf(state({ answers: withAnswer(0, 9), mistakesOn: true }), 0).kind).toBe("answer");
+  });
+
+  it("shows a repeat in red when she asked for that, whichever house it is in", () => {
+    // Cell 0 sees a given 5 in its row, 1 in its column and 6 in its box.
+    expect([5, 1, 6].map(kindWithRepeatsShown)).toEqual(["wrong", "wrong", "wrong"]);
+    // 9 is right; 3 is wrong but repeats nothing, and nothing says so.
+    expect([9, 3].map(kindWithRepeatsShown)).toEqual(["answer", "answer"]);
+  });
+
+  it("shows both of her answers in red when they repeat each other, and never a given", () => {
+    const shown = state({ answers: `9090${"0".repeat(77)}`, repeatsShown: true });
+    expect([0, 2].map((index) => paintOf(shown, index).kind)).toEqual(["wrong", "wrong"]);
+    const onGiven = state({ answers: withAnswer(0, 5), repeatsShown: true });
+    expect(paintOf(onGiven, 4).kind).toBe("given");
   });
 
   it("marks the selected cell and its row, column and box, and nothing else", () => {

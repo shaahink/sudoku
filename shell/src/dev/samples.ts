@@ -31,6 +31,7 @@ export function sampleState(changes: Partial<State> = {}): State {
     selected: null,
     notesMode: false,
     mistakesOn: true,
+    repeatsShown: false,
     hintsOn: true,
     mistakes: 0,
     hintsUsed: 0,
@@ -128,7 +129,8 @@ export type HintName = keyof typeof HINTS;
  * nothing, it is the shortest chain that starts with one.
  */
 export function hintState(name: HintName, changes: Partial<State> = {}): State {
-  const state = HINTS[name] as State;
+  // The samples are saves from before `repeatsShown`, which the engine reads as off.
+  const state = { ...HINTS[name], repeatsShown: false } as State;
   const notes = CELLS.map((index) => openDigits(index, state.givens, state.answers));
   return { ...state, notes, elapsedMs: 754_000, undo: [{ changes: [] }], ...changes };
 }
@@ -152,6 +154,15 @@ export const SAMPLES: Readonly<Record<string, ScreenInput>> = {
   "play-modes-off": sampleInput(
     sampleState({ mistakesOn: false, hintsOn: false, level: "extreme", selected: 0 }),
   ),
+  "play-repeats": sampleInput(
+    midGame({
+      mistakesOn: false,
+      repeatsShown: true,
+      mistakes: 0,
+      answers: withAnswer(solvedUpTo(30), 38, 5),
+      selected: 38,
+    }),
+  ),
   "play-widest-numbers": sampleInput(
     midGame({ level: "extreme", mistakes: 2, hintsUsed: 3, elapsedMs: 45_296_000, undo: [] }),
   ),
@@ -160,6 +171,9 @@ export const SAMPLES: Readonly<Record<string, ScreenInput>> = {
   "won-mistakes-off": sampleInput(sampleState({ phase: "won", mistakesOn: false, ...finished })),
   lost: sampleInput(midGame({ phase: "lost", mistakes: 3, selected: 38 })),
   menu: sampleInput(midGame(), { kind: "menu" }),
+  "menu-mistakes-off": sampleInput(midGame(), { kind: "menu" }, {
+    settings: { ...DEFAULT_SETTINGS, mistakesOn: false, repeatsShown: true },
+  }),
   "menu-copied": sampleInput(NO_GAME, { kind: "menu", copy: "done" }),
   "new-game": sampleInput(midGame(), { kind: "newGame" }),
   "first-run": sampleInput(NO_GAME),

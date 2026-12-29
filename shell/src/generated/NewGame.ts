@@ -2,6 +2,10 @@
 import type { Grid } from "./Grid";
 
 /**
- * Which puzzle to start, and the two modes, fixed until the next new game.
+ * Which puzzle to start, and its modes, fixed until the next new game.
  */
-export type NewGame = { level: string, puzzleId: string, givens: Grid, solution: Grid, mistakesOn: boolean, hintsOn: boolean, };
+export type NewGame = { level: string, puzzleId: string, givens: Grid, solution: Grid, mistakesOn: boolean, 
+/**
+ * Means something only with mistakes off.
+ */
+repeatsShown: boolean, hintsOn: boolean, };

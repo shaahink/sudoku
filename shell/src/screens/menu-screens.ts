@@ -40,6 +40,10 @@ function settingItems(settings: Settings): Item[] {
       })),
     },
     onOff(WORDS.mistakes, settings.mistakesOn, (on) => ({ type: "setMistakes", on })),
+    // With mistakes on, a repeat is already red: there is nothing to choose.
+    ...(settings.mistakesOn
+      ? []
+      : [onOff(WORDS.repeats, settings.repeatsShown, (on) => ({ type: "setRepeats", on }))]),
     onOff(WORDS.hints, settings.hintsOn, (on) => ({ type: "setHints", on })),
     small(WORDS.modesApplyLater),
   ];

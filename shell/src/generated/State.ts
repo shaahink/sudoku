@@ -22,7 +22,12 @@ notes: Notes, selected: Cell | null,
 /**
  * Whether a plain digit tap pencils.
  */
-notesMode: boolean, mistakesOn: boolean, hintsOn: boolean, mistakes: number, hintsUsed: number, 
+notesMode: boolean, mistakesOn: boolean, 
+/**
+ * Mistakes are off, and an answer that repeats a digit in its row, column
+ * or box still shows red. Saves from before v0.2.0 do not have it.
+ */
+repeatsShown: boolean, hintsOn: boolean, mistakes: number, hintsUsed: number, 
 /**
  * Time played.
  */

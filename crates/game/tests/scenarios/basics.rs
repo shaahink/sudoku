@@ -1,13 +1,13 @@
 //! Starting, selecting and entering, at their plainest. The rules of design.md
 //! §5 each have a scenario file beside this one.
 
-use crate::support::{Modes, Script, cell, digit, givens, right, solution};
+use crate::support::{CHECKED, Modes, Script, cell, digit, givens, right, solution};
 use engine::Candidates;
 use game::{Phase, State};
 
 #[test]
 fn a_new_game_starts_playing_with_the_clock_running() {
-    let state = Script::new_game(Modes { mistakes_on: true, hints_on: false }).state;
+    let state = Script::new_game(Modes { hints_on: false, ..CHECKED }).state;
     assert_eq!(state.phase, Phase::Playing);
     assert_eq!((state.givens, state.solution), (givens(), solution()));
     assert!(state.mistakes_on && !state.hints_on);

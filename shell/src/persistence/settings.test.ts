@@ -4,7 +4,7 @@ import { FakeStorage } from "./fake-storage";
 import { createGuardedStorage } from "./guarded-storage";
 import { openSettings, parseSettings } from "./settings";
 
-const HERS: Settings = { v: 1, theme: "dark", mistakesOn: false, hintsOn: false };
+const HERS: Settings = { v: 1, theme: "dark", mistakesOn: false, repeatsShown: true, hintsOn: false };
 
 function parsed(value: unknown): Settings {
   return parseSettings(JSON.stringify(value)).value;
@@ -18,6 +18,11 @@ describe("parseSettings", () => {
     expect(parsed({ ...HERS, theme: 3 })).toEqual({ ...HERS, theme: "system" });
     expect(parsed({ ...HERS, mistakesOn: "false" })).toEqual({ ...HERS, mistakesOn: true });
     expect(parsed({ ...HERS, hintsOn: null })).toEqual({ ...HERS, hintsOn: true });
+  });
+
+  it("reads settings stored before there was a choice about repeats", () => {
+    const { repeatsShown: _, ...older } = HERS;
+    expect(parsed(older)).toEqual({ ...HERS, repeatsShown: false });
   });
 
   it("still reads the fields when the version is missing or makes no sense", () => {

@@ -76,7 +76,7 @@ fn a_chain_is_shown_and_counted() {
 #[test]
 fn refused_when_hints_are_off() {
     for mistakes_on in [true, false] {
-        let script = Script::new_game(Modes { mistakes_on, hints_on: false });
+        let script = Script::new_game(Modes { mistakes_on, ..Modes::default() });
         assert_eq!(script.clone().hint().state, script.state);
     }
 }

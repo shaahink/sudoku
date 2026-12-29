@@ -129,6 +129,37 @@ test("turning mistakes off leaves this game alone and applies after a restart", 
   await expect(cell(page, second)).toHaveClass(/answer/);
 });
 
+test("with mistakes off she can ask for repeats in red: no count, and no end to the tries", async ({ page }) => {
+  // Cell 0 sees a given 5, 1 and 6. 3 is wrong there too, but repeats nothing.
+  const [first, second] = [at(OPEN, 0), at(OPEN, 1)];
+  await open(page, { game: savedGame() });
+  await openMenu(page);
+  await expect(option(page, "Repeats in red", "On")).toHaveCount(0);
+  await tapOn(page, option(page, "Mistakes", "Off"));
+  await tapOn(page, option(page, "Repeats in red", "On"));
+  await expect(option(page, "Repeats in red", "On")).toHaveAttribute("aria-pressed", "true");
+  await tapButton(page, "Restart");
+  await tapButton(page, "Restart");
+  await expect(page.locator(".screen")).toHaveCount(0);
+
+  for (const digit of [5, 1, 6, 5]) {
+    await enter(page, first, digit);
+    await expect(cell(page, first)).toHaveClass(/wrong/);
+  }
+  await expect(page.locator(".app")).toHaveAttribute("data-phase", "playing");
+  await expect(page.locator(".mistakes")).toHaveText("");
+  await enter(page, first, 3);
+  await expect(cell(page, first)).toHaveClass(/answer/);
+
+  // Her own two answers in one row: both are red until one changes.
+  await enter(page, second, 3);
+  await expect(page.locator(".cell.wrong")).toHaveCount(2);
+  await reload(page);
+  await expect(page.locator(".cell.wrong")).toHaveCount(2);
+  await enter(page, second, right(FIRST.solution, second));
+  await expect(page.locator(".cell.wrong")).toHaveCount(0);
+});
+
 test("turning hints off leaves this game alone and applies to the next new game", async ({ page }) => {
   await open(page, { game: savedGame() });
   const hintKey = page.locator(".tool").nth(TOOL.hint);

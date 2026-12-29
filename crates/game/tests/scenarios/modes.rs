@@ -1,7 +1,7 @@
 //! Mistakes on and mistakes off (design.md §5). Cells 0, 1 and 2 are empty in
 //! row 0 of the fixture; their answers are 9, 2 and 1.
 
-use crate::support::{CHECKED, Modes, Script, UNCHECKED, empties, notes, right, wrong};
+use crate::support::{CHECKED, Modes, REPEATS, Script, UNCHECKED, empties, notes, right, wrong};
 use game::{Action, Phase};
 
 /// The shape of the recorded game in `docs/reference-app.md`, on a bank puzzle.
@@ -85,6 +85,31 @@ fn with_mistakes_off_a_full_but_wrong_grid_gives_no_signal() {
     assert_eq!(full.answer(right(*last)).state.phase, Phase::Won);
 }
 
+/// Row 0 holds a given 5, and 6 is in cell 0's box. 3 is wrong in cell 0 too,
+/// but nothing it can see holds one.
+#[test]
+fn with_repeats_shown_attempts_are_unlimited_and_only_a_repeat_keeps_the_notes() {
+    let start = Script::new_game(REPEATS).select(1).note(3).note(5).select(0);
+    let repeat = start.clone().answer(5).answer(6).answer(5).answer(6).answer(5);
+    assert_eq!((repeat.state.mistakes, repeat.state.phase), (0, Phase::Playing));
+    assert_eq!((repeat.answer_at(0), repeat.notes_at(1)), (Some(5), notes(&[3, 5])));
+    // Wrong, but it repeats nothing: treated like any answer.
+    assert_eq!(start.answer(3).notes_at(1), notes(&[5]));
+}
+
+#[test]
+fn a_repeat_of_her_own_answer_counts_as_one_too() {
+    let script = Script::new_game(REPEATS).select(0).answer(9).select(3).note(9);
+    let script = script.select(2).answer(9);
+    assert_eq!(script.notes_at(3), notes(&[9]));
+}
+
+#[test]
+fn repeats_are_shown_only_with_mistakes_off() {
+    let state = Script::new_game(Modes { repeats_shown: true, ..CHECKED }).state;
+    assert!(state.mistakes_on && !state.repeats_shown);
+}
+
 /// Everything the two modes do differently, on one script.
 #[test]
 fn the_same_script_under_both_modes() {
@@ -105,8 +130,9 @@ fn the_same_script_under_both_modes() {
 
 #[test]
 fn restart_keeps_the_modes() {
-    for modes in [CHECKED, UNCHECKED] {
+    for modes in [CHECKED, UNCHECKED, REPEATS] {
         let state = Script::new_game(modes).send(Action::Restart).state;
         assert_eq!((state.mistakes_on, state.hints_on), (modes.mistakes_on, modes.hints_on));
+        assert_eq!(state.repeats_shown, modes.repeats_shown);
     }
 }

@@ -63,6 +63,7 @@ fn new_game(game: &NewGame, now_ms: u64) -> Result<State, NewGameError> {
         givens: game.givens,
         solution: game.solution,
         mistakes_on: game.mistakes_on,
+        repeats_shown: game.repeats_shown && !game.mistakes_on,
         hints_on: game.hints_on,
         last_ms: Some(now_ms),
         ..State::blank()
@@ -79,6 +80,7 @@ fn restart(state: State, now_ms: u64) -> State {
         givens: state.givens,
         solution: state.solution,
         mistakes_on: state.mistakes_on,
+        repeats_shown: state.repeats_shown,
         hints_on: state.hints_on,
         ..State::blank()
     }

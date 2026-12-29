@@ -55,6 +55,7 @@ const VISITS: readonly Visit[] = [
     },
   },
   { shows: "menu", seed: { game: savedGame() }, reach: openMenu },
+  { shows: "menu", seed: { game: savedGame(), settings: { mistakesOn: false } }, reach: openMenu },
   { shows: "newGame", seed: { game: savedGame() }, reach: (page) => menuPage(page, "New game") },
   { shows: "confirmRestart", seed: { game: savedGame() }, reach: (page) => menuPage(page, "Restart") },
   { shows: "records", seed: { game: savedGame() }, reach: (page) => menuPage(page, "Records") },
@@ -125,7 +126,8 @@ async function expectNoScroll(page: Page): Promise<void> {
 }
 
 for (const { shows, seed, reach } of VISITS) {
-  test(`${shows}: nothing moves for long, the page does not scroll, every button is a full target`, async ({ page }) => {
+  const how = seed.settings === undefined ? "" : " with mistakes off";
+  test(`${shows}${how}: nothing moves for long, the page does not scroll, every button is a full target`, async ({ page }) => {
     await open(page, seed);
     await reach(page);
     if (shows !== "first run" && shows !== "notes in play") {

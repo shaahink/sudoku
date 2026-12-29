@@ -1,7 +1,8 @@
 # Brief
 
-Last updated 28 Dec 2026. Sources: her written description, her answers to six
-questions the same day, three screenshots and two screen recordings.
+Last updated 29 Dec 2026. Sources: her written description, her answers to six
+questions the same day, three screenshots and two screen recordings, and her notes
+after the first release.
 
 ## Goal
 
@@ -17,8 +18,10 @@ can be. No ads. Tailored to what she asked for.
 | Notes | Grey, small, on/off toggle |
 | Notes clean-up | Placing a digit clears that digit from notes in the same row, column and box |
 | Mistakes on | A wrong digit shows in red; game over after 3 |
-| Mistakes off | Nothing is checked; every answer is blue |
-| Full but wrong grid (mistakes off) | No signal. The digits stay as placed |
+| Mistakes off | Unlimited attempts, in one of two ways she picks: |
+| · repeats in red | A digit already in its row, column or box shows red. Nothing is counted |
+| · nothing shown | Nothing is checked; every answer is blue |
+| Full but wrong grid (mistakes off) | No message. The digits stay as placed |
 | Hints | On/off; three per game; a hint explains the next logical step |
 | Highlights | No guide highlights: no matching-digit tint |
 | Keypad | 1–9 in a single row |
@@ -80,6 +83,10 @@ can be. No ads. Tailored to what she asked for.
     a different generator. She plays a few at each level and says.
 13. **Changing a mode mid-game.** Proposed: mistakes and hints on or off take
     effect at the next new game or restart.
+14. **Repeats in red, the small print** (built as proposed). A wrong digit that
+    repeats nothing stays blue: colouring it would give the answer away to anyone
+    who tries digits in turn. When two of her own digits repeat each other, both are
+    red. The puzzle's own digits never change colour.
 
 ## Consequences already accepted
 

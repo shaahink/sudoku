@@ -60,6 +60,7 @@ describe("starting a game", () => {
         givens: SAMPLE[1].givens,
         solution: SAMPLE[1].solution,
         mistakesOn: false,
+        repeatsShown: false,
         hintsOn: true,
       },
     ]);
@@ -102,12 +103,12 @@ describe("restarting", () => {
     const { rig: held, deps } = rig();
     const [puzzle] = SAMPLE;
     held.state = { phase: "playing", level: "master", puzzleId: puzzle.id, givens: puzzle.givens, solution: puzzle.solution, mistakesOn: true };
-    held.settings = { ...DEFAULT_SETTINGS, mistakesOn: false, hintsOn: false };
+    held.settings = { ...DEFAULT_SETTINGS, mistakesOn: false, repeatsShown: true, hintsOn: false };
 
     createGames(deps).restart();
 
     expect(held.sent).toEqual([
-      { type: "newGame", level: "master", puzzleId: puzzle.id, givens: puzzle.givens, solution: puzzle.solution, mistakesOn: false, hintsOn: false },
+      { type: "newGame", level: "master", puzzleId: puzzle.id, givens: puzzle.givens, solution: puzzle.solution, mistakesOn: false, repeatsShown: true, hintsOn: false },
     ]);
   });
 

@@ -72,8 +72,9 @@ export function createGames(deps: GamesDeps): Games {
       if (phase === "none") {
         return;
       }
-      const { mistakesOn, hintsOn } = deps.settings();
-      deps.dispatch({ type: "newGame", level, puzzleId, givens, solution, mistakesOn, hintsOn });
+      const { mistakesOn, repeatsShown, hintsOn } = deps.settings();
+      const puzzle = { level, puzzleId, givens, solution };
+      deps.dispatch({ type: "newGame", ...puzzle, mistakesOn, repeatsShown, hintsOn });
     },
   };
 }
